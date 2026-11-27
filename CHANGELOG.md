@@ -2,6 +2,29 @@
 
 Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## [0.4.0] — 2026-11-27 · F3 «Revisione»
+
+### Aggiunto
+- Sezione Revisione (G R): Claude rilegge uno o più capitoli e segnala solo i passaggi con un
+  problema, per tipo (linguistica, struttura, tecnica, coerenza, citazioni, linee guida) e gravità.
+- Ogni segnalazione separa il passaggio dal testo (verificato alla lettera dal codice, altrimenti
+  dichiarato «non ritrovato»), l'interpretazione di Claude e la proposta, che si copia e si applica
+  a mano nel documento: l'app non scrive mai nella tesi.
+- Stati da valutare, accettata, rifiutata, risolta, con storico. Le segnalazioni rifiutate non
+  vengono riproposte. «Passaggio cambiato» quando il paragrafo è stato modificato dopo la revisione.
+- Revisione incrementale: a ogni avvio rilegge solo i paragrafi nuovi o modificati per i tipi scelti
+  (impronte dei paragrafi in `project/reviews/<capitolo>`), a lotti in coda sequenziale, con stima
+  prima dell'avvio, interruzione e ripresa. La revisione tecnica usa il livello `complex`.
+- Linee guida dell'ateneo o del relatore salvate per le revisioni successive.
+- Riquadro Revisione nel capitolo, passaggi segnalati evidenziati nel testo, avviso in Home per le
+  segnalazioni gravi da valutare, comando «Avvia una revisione» nella palette.
+- Tastiera sulle schede: J/K, A accetta, R risolta, X rifiuta, U riapri, C copia la proposta.
+- Segnalazioni e memoria della revisione entrano nel backup e nell'eliminazione della tesi; ogni
+  revisione finisce nel registro d'uso dell'IA.
+
+### Cambiato
+- Budget del file distribuito portato da 300 a 380 KB.
+
 ## [0.3.1] — 2026-11-27 · Elimina la tesi
 
 ### Aggiunto

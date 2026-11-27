@@ -2,6 +2,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/app.css";
+import "./styles/review.css";
 import { h, clear } from "./ui/dom";
 import { createShell, ROUTES, type Route } from "./ui/shell";
 import { register, unregisterGroup } from "./ui/commands";
@@ -19,6 +20,8 @@ import { renderPlan, openTask } from "./views/plan";
 import { renderSettings } from "./views/settings";
 import { renderSources, openAddDialog, openExport, selectSource } from "./views/sources";
 import { renderStart } from "./views/start";
+import { renderReview, openReviewDialog, filterChapter } from "./views/review";
+import { initReview, counts as reviewCounts, review } from "./app/review";
 import { logAi } from "./app/aiLog";
 import { demoToday, demoSuggestion } from "./views/demo";
 import { app } from "./app/state";
@@ -112,6 +115,12 @@ function render(navigated = false) {
     const host = h("div", { class: "page" });
     c.append(host);
     renderSources(host, { repaint: () => render() });
+  } else if (route === "revisione") {
+    const n = reviewCounts();
+    shell.setHeader("Revisione", n.open ? `${n.open} segnalazioni da valutare` : undefined);
+    const host = h("div", { class: "page page-narrow" });
+    c.append(host);
+    renderReview(host, { onGoThesis: () => go("tesi") });
   } else if (route === "avvio") {
     shell.setHeader("Sto iniziando la tesi", "Indice, fonti e piano come proposte");
     const host = h("div", { class: "page page-narrow" });
@@ -170,6 +179,12 @@ function renderHome(c: HTMLElement) {
       : `${staleMats.length} grafici o tabelle sono cambiati dopo l'ultima volta che li hai messi nella tesi.`;
     body.append(h("div", { class: "notice", dataset: { kind: "warn" } }, icon("chart"), h("span", { text }),
       button({ label: "Vedi", size: "sm", onClick: () => { if (first.chapterId) selectChapter(first.chapterId); go("tesi"); } })));
+  }
+  const rc = reviewCounts();
+  if (rc.openHigh) {
+    body.append(h("div", { class: "notice", dataset: { kind: "crit" } }, icon("review"),
+      h("span", { text: rc.openHigh === 1 ? "Una segnalazione grave della revisione è ancora da valutare." : `${rc.openHigh} segnalazioni gravi della revisione sono ancora da valutare.` }),
+      button({ label: "Vedi", size: "sm", onClick: () => { filterChapter(null); go("revisione"); } })));
   }
   const todayHost = h("div", { class: "stack" });
   body.append(todayHost);
@@ -255,6 +270,7 @@ register(
   { id: "material", label: "Collega un grafico o una tabella", group: "Azioni", icon: "chart", keywords: "foglio excel csv immagine figura", run: () => openMaterialDialog(null) },
   { id: "source.add", label: "Aggiungi una fonte", group: "Azioni", icon: "sources", keywords: "pdf doi articolo openalex crossref bibliografia", enabled: () => !!app.data.project?.setupDone, run: () => { go("fonti"); openAddDialog(); } },
   { id: "source.export", label: "Esporta la bibliografia (BibTeX, RIS)", group: "Azioni", icon: "download", keywords: "bib ris zotero", enabled: () => app.data.sources.length > 0, run: () => openExport(app.data.sources.map((s) => s.data)) },
+  { id: "review.start", label: "Avvia una revisione", group: "Azioni", icon: "review", keywords: "rivedi controlla errori linguistica tecnica coerenza citazioni linee guida", enabled: () => review.canSample && !review.run.running && app.data.chapters.length > 0, run: () => openReviewDialog(null) },
   { id: "start", label: "Sto iniziando la tesi: indice, fonti e piano", group: "Azioni", icon: "flag", keywords: "avvio inizio indice proposta piano", enabled: () => !!app.data.project?.setupDone, run: () => go("avvio") },
   { id: "theme", label: "Cambia tema chiaro/scuro", group: "Aspetto", icon: "moon", keys: ["Mod", "J"], keywords: "scuro chiaro dark light", run: toggleTheme },
 );
@@ -275,13 +291,13 @@ function registerDynamic() {
 
 window.addEventListener("hashchange", () => {
   const r = location.hash.slice(1) as Route;
-  if (r !== route && (["home", "tesi", "fonti", "piano", "avvio", "impostazioni"] as Route[]).includes(r)) go(r);
+  if (r !== route && (["home", "tesi", "fonti", "revisione", "piano", "avvio", "impostazioni"] as Route[]).includes(r)) go(r);
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") shell.root.classList.remove("nav-open"); });
 
 /* ---------- avvio ---------- */
 const initial = location.hash.slice(1) as Route;
-route = (["home", "tesi", "fonti", "piano", "avvio", "impostazioni"] as Route[]).includes(initial) ? initial : "home";
+route = (["home", "tesi", "fonti", "revisione", "piano", "avvio", "impostazioni"] as Route[]).includes(initial) ? initial : "home";
 
 if (!(window as { claude?: unknown }).claude && location.protocol === "file:" ) {
   // anteprima locale dell'interfaccia (sviluppo): dati di esempio, mai salvati
@@ -292,6 +308,7 @@ if (!(window as { claude?: unknown }).claude && location.protocol === "file:" ) 
 } else {
   render(true);
   void app.init().then(async () => {
+    initReview();
     app.on(() => { registerDynamic(); render(); });
     canSuggest = !!(await cap("sample"));
     render(true);
