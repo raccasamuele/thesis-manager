@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, renameSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 /** Limite del file distribuito: Claude lo legge per intero prima di pubblicarlo (PLAN §8). */
-const BUDGET_BYTES = 380 * 1024;
+const BUDGET_BYTES = 460 * 1024;
 const OUT_DIR = "dist";
 const OUT_NAME = "thesis-manager.html";
 

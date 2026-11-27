@@ -51,7 +51,7 @@ come app desktop. Non scrive la tesi e non la modifica mai: legge, misura, propo
 npm install
 npm run dev        # anteprima locale con dati di esempio (senza capability di Claude)
 npm test           # Vitest sui moduli puri
-npm run build      # produce dist/thesis-manager.html (budget: 380 KB)
+npm run build      # produce dist/thesis-manager.html (budget: 460 KB)
 ```
 
 Stack: Vite 5 + TypeScript senza framework, `vite-plugin-singlefile`, Vitest. Le librerie
