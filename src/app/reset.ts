@@ -6,9 +6,11 @@ import { app } from "./state";
 
 export async function deleteThesisData(onProgress?: (done: number, total: number) => void): Promise<number> {
   const p = app.p;
-  const cols = ["chapters", "chapterText", "tasks", "materials", "sources", "sourcePages", "snapshots", "history", "aiLog", "findings", "reviews", "claims", "meta"].map((c) => `${p.project}/${c}`);
+  const cols = ["chapters", "chapterText", "tasks", "materials", "sources", "sourcePages", "snapshots", "history", "aiLog", "findings", "reviews", "claims", "meetings", "meta"].map((c) => `${p.project}/${c}`);
   const paths: string[] = [];
   for (const col of cols) for (const d of await app.store.list(col).catch(() => [])) paths.push(`${col}/${d.id}`);
+  // lo stato condiviso con il relatore (solo il proprietario può cancellarlo; altrimenti non esiste)
+  paths.push("shared/status");
   // il progetto per ultimo: finché esiste, l'app non torna alla procedura guidata a metà lavoro
   paths.push(p.settings, p.project);
   let done = 0;

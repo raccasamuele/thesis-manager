@@ -2,6 +2,24 @@
 
 Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## [0.6.0] — 2026-11-27 · F4 «Relatore»
+
+### Aggiunto
+- Sezione Relatore (G L): incontri con data, ora, modalità, argomenti, appunti, decisioni e azioni,
+  salvati in `project/meetings/<id>`, nel backup e nell'eliminazione della tesi.
+- Briefing prima dell'incontro: i fatti li calcola il codice (parole scritte dall'incontro
+  precedente, capitoli, commenti aperti, attività completate e in ritardo, azioni non chiuse,
+  segnalazioni, fonti nuove); Claude aggiunge solo i punti da discutere, in stile «suggerimento».
+  Si copia, si scarica in Markdown o diventa un Google Doc nuovo su azione esplicita.
+- Appunti disordinati → decisioni, azioni (con capitolo e scadenza) e dubbi aperti: la proposta di
+  Claude si rivede nel dialogo prima di salvare; le azioni scelte diventano attività del Piano.
+- Azioni concordate ancora aperte in evidenza; incontri futuri tra le scadenze della Home e avviso
+  nei tre giorni prima.
+- Condivisione in sola lettura con il relatore: istantanea in `shared/status` (regola db: lettura
+  per chi vede l'app, scrittura solo del proprietario) con titolo, capitoli, stato, parole,
+  avanzamento, prossimo incontro e, a scelta, decisioni e azioni. Mai testo della tesi, appunti,
+  fonti o segnalazioni. Chi apre l'app senza esserne il proprietario vede solo questo riepilogo.
+
 ## [0.5.0] — 2026-11-27 · F3 «Assistente e scrittura»
 
 ### Aggiunto

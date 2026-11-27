@@ -30,6 +30,8 @@ come app desktop. Non scrive la tesi e non la modifica mai: legge, misura, propo
 - **Assistente** (Ctrl/⌘+I): domande con accesso a capitoli, segnalazioni, attività e fonti;
   scaletta, «migliora il mio testo» con le differenze, bozza con `[DATO MANCANTE]` e `[FONTE?]`.
   Nel capitolo, la mappa delle affermazioni che richiedono una fonte. Si copia: la tesi non si tocca.
+- **Relatore** (G L): incontri, briefing prima dell'incontro (fatti dell'app + punti di Claude),
+  appunti trasformati in decisioni e attività del Piano, stato in sola lettura da condividere.
 - **Uso dell'IA**: registro di ogni testo prodotto da Claude, in Impostazioni, esportabile in Markdown.
 - **Piano**: attività con priorità, durata, scadenza e capitolo; vista lista e kanban.
 - **Sorgenti**: Google Doc (Drive), file `.docx` su Drive, cartella sul computer (app desktop),
