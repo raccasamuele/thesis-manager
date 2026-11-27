@@ -8,7 +8,7 @@ come app desktop. Non scrive la tesi e non la modifica mai: legge, misura, propo
 
 ## Cosa fa (F1)
 
-- **Oggi**: giorni alla consegna, avanzamento con una checklist pesata e trasparente, scadenze,
+- **Home**: giorni alla consegna, avanzamento con una checklist pesata e trasparente, scadenze,
   attività aperte, ultime modifiche rilevate; priorità del giorno suggerite da Claude con motivazione.
 - **Tesi**: capitoli ricavati dalle intestazioni, parole per capitolo e storico giornaliero,
   commenti del relatore associati alla sezione, stati e note.

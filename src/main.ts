@@ -34,8 +34,8 @@ function render(r: Route) {
   void c.offsetWidth;
   c.style.animation = "";
   const now = new Date();
-  if (r === "oggi") {
-    shell.setHeader("Oggi", `${fmtWeekday(now)} ${fmtDayLong(now)}`, [
+  if (r === "home") {
+    shell.setHeader("Home", `${fmtWeekday(now)} ${fmtDayLong(now)}`, [
       button({ label: "Sincronizza", icon: "sync", size: "sm", wideLabel: true, onClick: () => toast("Sincronizzazione non disponibile nell'anteprima.", "info") }),
     ]);
     c.append(h("div", { class: "demo-banner" }, icon("info"), h("span", { text: "Anteprima con dati di esempio: nessun dato reale è letto o salvato." })));
@@ -59,10 +59,10 @@ register(
   { id: "go.impostazioni", label: "Vai a Impostazioni", group: "Vai a", icon: "settings", keys: ["G", "I"], run: () => go("impostazioni") },
   { id: "task.new", label: "Nuova attività", group: "Azioni", icon: "plus", keys: ["N"], run: () => go("piano") },
   { id: "sync", label: "Sincronizza ora", group: "Azioni", icon: "sync", keys: ["S"], run: () => toast("Sincronizzazione non disponibile nell'anteprima.", "info") },
-  { id: "suggest", label: "Suggerisci le priorità di oggi", group: "Azioni", icon: "compass", run: () => { go("oggi"); setTimeout(() => (document.querySelector(".suggestion .btn-primary") as HTMLButtonElement | null)?.click(), 50); } },
+  { id: "suggest", label: "Suggerisci le priorità di oggi", group: "Azioni", icon: "compass", run: () => { go("home"); setTimeout(() => (document.querySelector(".suggestion .btn-primary") as HTMLButtonElement | null)?.click(), 50); } },
   { id: "theme", label: "Cambia tema chiaro/scuro", group: "Aspetto", icon: "moon", keys: ["Mod", "J"], keywords: "scuro chiaro dark light", run: toggleTheme },
 );
 installShortcuts();
 
-const initial = (location.hash.slice(1) as Route) || "oggi";
-go(["oggi", "tesi", "piano", "impostazioni"].includes(initial) ? initial : "oggi");
+const initial = (location.hash.slice(1) as Route) || "home";
+go(["home", "tesi", "piano", "impostazioni"].includes(initial) ? initial : "home");

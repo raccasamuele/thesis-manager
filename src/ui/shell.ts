@@ -5,9 +5,9 @@ import { keyLabel } from "./commands";
 import { openPalette } from "./palette";
 import appIconSvg from "../icons/app-icon.svg?raw";
 
-export type Route = "oggi" | "tesi" | "piano" | "impostazioni";
+export type Route = "home" | "tesi" | "piano" | "impostazioni";
 export const ROUTES: Array<{ id: Route; label: string; icon: string; keys: [string, string] }> = [
-  { id: "oggi", label: "Oggi", icon: "today", keys: ["G", "O"] },
+  { id: "home", label: "Home", icon: "home", keys: ["G", "H"] },
   { id: "tesi", label: "Tesi", icon: "thesis", keys: ["G", "T"] },
   { id: "piano", label: "Piano", icon: "plan", keys: ["G", "P"] },
 ];

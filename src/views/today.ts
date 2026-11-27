@@ -1,6 +1,6 @@
 import { h, clear } from "../ui/dom";
 import { icon } from "../icons";
-import { ring, bar, pill, prio, chip, panel, empty, button, skeletonRows, type PillTone } from "../ui/widgets";
+import { ring, bar, prio, chip, panel, empty, button, skeletonRows, statusTag, dueTag, type PillTone } from "../ui/widgets";
 import type { ChapterStatus } from "../core/progress";
 export type { ChapterStatus };
 import { fmtInt, parseDay, daysBetween, fmtDayShort, fmtDayLong, monthShort, relativeDays, fmtMinutes } from "../core/format";
@@ -94,12 +94,12 @@ function hero(m: TodayModel, today: Date): HTMLElement {
   return h("section", { class: "today-hero", "aria-label": "Consegna e avanzamento" }, countdown, timeline, progress);
 }
 
-function dueInfo(due: string | undefined, today: Date): { text: string; tone: PillTone } | null {
+function dueInfo(due: string | undefined, today: Date): { text: string; tone: "crit" | "warn" | "soon" | "idle" } | null {
   if (!due) return null;
   const n = daysBetween(today, parseDay(due));
-  if (n < 0) return { text: n === -1 ? "In ritardo di 1 giorno" : `In ritardo di ${-n} giorni`, tone: "crit" };
-  if (n === 0) return { text: "Scade oggi", tone: "warn" };
-  if (n === 1) return { text: "Domani", tone: "brand" };
+  if (n < 0) return { text: n === -1 ? "Ieri" : `${-n} giorni fa`, tone: "crit" };
+  if (n === 0) return { text: "Oggi", tone: "warn" };
+  if (n === 1) return { text: "Domani", tone: "soon" };
   return { text: fmtDayShort(parseDay(due)), tone: "idle" };
 }
 
@@ -124,7 +124,7 @@ function tasksPanel(m: TodayModel, today: Date, on: TodayHandlers): HTMLElement 
               h("span", { class: "row-title", text: t.title }),
               h("span", { class: "row-sub" }, t.chapter ? chip(t.chapter, "thesis") : null, t.estimateMin ? h("span", { class: "num", text: fmtMinutes(t.estimateMin) }) : null),
             ),
-            h("span", { class: "row-meta" }, due ? h("span", { class: `pill pill-${due.tone} no-dot`, text: due.text }) : null, prio(t.prio)),
+            h("span", { class: "row-meta" }, due ? dueTag(due.text, due.tone) : null, prio(t.prio)),
           );
         }),
       )
@@ -160,7 +160,7 @@ function chaptersPanel(m: TodayModel, on: TodayHandlers): HTMLElement {
                 { tabindex: "0", onclick: () => on.onOpenChapter(c.id), onkeydown: (e: KeyboardEvent) => { if (e.key === "Enter") on.onOpenChapter(c.id); } },
                 h("td", { class: "n", text: c.n }),
                 h("td", { class: "title", text: c.title }),
-                h("td", { class: "hide-sm" }, pill(st.label, st.tone)),
+                h("td", { class: "hide-sm" }, statusTag(c.status, st.label)),
                 h("td", null, h("div", { class: "words-cell" }, bar(c.target ? c.words / c.target : 0, c.status === "done"), h("span", { text: c.target ? `${fmtInt(c.words)} / ${fmtInt(c.target)}` : fmtInt(c.words) }))),
               );
               return tr;

@@ -105,3 +105,61 @@ export function button(opts: { label: string; icon?: string; kind?: "primary" | 
     opts.kbd ? kbd(...opts.kbd) : null,
   );
 }
+
+/**
+ * Glifo di stato del capitolo, disegnato in codice: un cerchio che si riempie con l'avanzare del
+ * lavoro (tratteggiato → spicchi → pieno con spunta). Forma e colore insieme, senza fondo colorato.
+ */
+import type { ChapterStatus } from "../core/progress";
+const STATUS_GLYPH: Record<ChapterStatus, { fill: number; tone: string; dashed?: boolean; check?: boolean }> = {
+  todo: { fill: 0, tone: "var(--fg-4)", dashed: true },
+  draft: { fill: 0, tone: "var(--fg-3)" },
+  writing: { fill: 0.5, tone: "var(--brand)" },
+  review: { fill: 0.75, tone: "var(--warn)" },
+  supervisor: { fill: 0.9, tone: "var(--info)" },
+  done: { fill: 1, tone: "var(--ok)", check: true },
+};
+export function statusGlyph(status: ChapterStatus): SVGSVGElement {
+  const g = STATUS_GLYPH[status];
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 14 14");
+  svg.setAttribute("class", "status-glyph");
+  svg.setAttribute("aria-hidden", "true");
+  svg.style.color = g.tone;
+  const ring = document.createElementNS(NS, "circle");
+  for (const [k, v] of Object.entries({ cx: "7", cy: "7", r: "6", fill: "none", stroke: "currentColor", "stroke-width": "1.5" })) ring.setAttribute(k, v);
+  if (g.dashed) ring.setAttribute("stroke-dasharray", "2.36 2.36");
+  svg.append(ring);
+  if (g.check) {
+    const c = document.createElementNS(NS, "circle");
+    for (const [k, v] of Object.entries({ cx: "7", cy: "7", r: "6", fill: "currentColor" })) c.setAttribute(k, v);
+    const p = document.createElementNS(NS, "path");
+    for (const [k, v] of Object.entries({ d: "M4.4 7.2 6.2 9l3.4-3.8", fill: "none", stroke: "var(--surface)", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" })) p.setAttribute(k, v);
+    svg.append(c, p);
+  } else if (g.fill > 0) {
+    const r = 3.25;
+    const a = g.fill * 2 * Math.PI;
+    const x = 7 + r * Math.sin(a);
+    const y = 7 - r * Math.cos(a);
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", `M7 7V${7 - r}A${r} ${r} 0 ${g.fill > 0.5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z`);
+    p.setAttribute("fill", "currentColor");
+    svg.append(p);
+  } else if (status === "draft") {
+    const d = document.createElementNS(NS, "circle");
+    for (const [k, v] of Object.entries({ cx: "7", cy: "7", r: "1.4", fill: "currentColor" })) d.setAttribute(k, v);
+    svg.append(d);
+  }
+  return svg;
+}
+
+/** Stato come glifo + etichetta in testo semplice. */
+export function statusTag(status: ChapterStatus, label: string): HTMLElement {
+  return h("span", { class: "status-tag" }, statusGlyph(status), h("span", { text: label }));
+}
+
+/** Scadenza come testo con un piccolo segno: rosso se passata, ambra se oggi. Niente capsule. */
+export function dueTag(text: string, tone: "crit" | "warn" | "soon" | "idle"): HTMLElement {
+  return h("span", { class: `due-tag due-${tone}` }, tone === "crit" ? icon("alert-circle") : icon(tone === "idle" ? "calendar" : "clock"), h("span", { text }));
+}
