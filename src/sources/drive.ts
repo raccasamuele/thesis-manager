@@ -81,3 +81,19 @@ export async function createJsonFile(title: string, parentId: string, text: stri
   if (!f) throw new DriveError("no_data", "Drive non ha confermato la creazione del file.");
   return f;
 }
+
+/** Crea un file di testo NUOVO (BibTeX, RIS, CSV), senza conversione in formato Google. */
+export async function createTextFile(title: string, parentId: string | null, text: string, mime = "text/plain"): Promise<DriveFile> {
+  const r = await driveCall("create_file", { title, ...(parentId ? { parentId } : {}), textContent: text, contentMimeType: mime, disableConversionToGoogleType: true });
+  const f = fileOf(r);
+  if (!f) throw new DriveError("no_data", "Drive non ha confermato la creazione del file.");
+  return f;
+}
+
+/** Crea un Google Doc NUOVO da Markdown (intestazioni vere). Su azione esplicita dell'utente. */
+export async function createDocFromMarkdown(title: string, parentId: string | null, markdown: string): Promise<DriveFile> {
+  const r = await driveCall("create_file", { title, ...(parentId ? { parentId } : {}), textContent: markdown, contentMimeType: "text/markdown" });
+  const f = fileOf(r);
+  if (!f) throw new DriveError("no_data", "Drive non ha confermato la creazione del documento.");
+  return f;
+}

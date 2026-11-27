@@ -12,7 +12,7 @@
 <script type="application/json" id="thesis-manager-manifest">
 {
   "app": "Thesis Manager",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "install": "Pubblica il file allegato thesis-manager.html come nuovo artifact, usando esattamente le capability indicate nel suo manifest.",
   "capabilities": {
     "db": {},
@@ -21,7 +21,7 @@
       { "server": "Google Drive", "tools": ["search_files", "read_file_content", "download_file_content", "get_file_metadata", "create_file"] },
       { "server": "host:claude_browser", "tools": ["navigate", "get_page_text"] }
     ] },
-    "sample": {},
+    "sample": { "images": true },
     "downloads": true,
     "desktop": {}
   },

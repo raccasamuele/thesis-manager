@@ -94,6 +94,7 @@ export async function renderWizard(root: HTMLElement, opts: WizardOpts): Promise
   /* ---------- 2. sorgente ---------- */
   const sourceStep = (body: HTMLElement) => {
     const detail = h("div", { class: "source-detail" });
+    if (!opts.only) body.append(h("div", { class: "notice", dataset: { kind: "info" } }, icon("flag"), h("span", { text: "Non hai ancora un documento? Puoi saltare questo passo: nella pagina «Sto iniziando la tesi» Claude ti propone un indice e l'app crea il documento su Drive." })));
     const kinds: Array<{ kind: SourceKind; icon: string; text: string; ok: boolean; why?: string }> = [
       { kind: "gdoc", icon: "file-text", text: "Il documento su Google Drive. Legge intestazioni e commenti del relatore.", ok: hasDrive, why: "Collega Google Drive in claude.ai → Impostazioni → Connettori." },
       { kind: "docx-drive", icon: "cloud", text: "Un file .docx salvato su Google Drive.", ok: hasDrive, why: "Collega Google Drive in claude.ai → Impostazioni → Connettori." },

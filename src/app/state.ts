@@ -7,12 +7,27 @@ import { Store, memoryStore, StoreError, type Doc } from "../data/store";
 import { paths, type Paths } from "../data/paths";
 import { migrate } from "../data/migrations";
 import type { Material } from "../core/materials";
+import type { Source } from "../core/sources";
+import type { StartProposal } from "../core/startPlan";
 import {
   SCHEMA_VERSION, newProject, defaultSettings, nowIso,
   type Project, type Settings, type Chapter, type Task, type ActivityItem, type SyncState, type Suggestion, type HistoryYear,
 } from "../data/schema";
 
 export const emptySync = (): SyncState => ({ schemaVersion: SCHEMA_VERSION, lastSyncAt: null, lastModifiedTime: null, lastBackupAt: null, lastBackupName: null, lastError: null });
+
+/** Percorso «Sto iniziando la tesi»: ciò che lo studente ha scritto e la proposta di Claude. */
+export interface StartState {
+  schemaVersion: number;
+  topic: string;
+  goal: string;
+  constraints: string;
+  docs: Array<{ name: string; chars: number }>;
+  proposal: StartProposal | null;
+  proposedAt: string | null;
+  tasksCreatedAt: string | null;
+  docCreatedAt: string | null;
+}
 
 export interface AppData {
   loading: boolean;
@@ -24,6 +39,8 @@ export interface AppData {
   chapters: Array<Doc<Chapter>>;
   tasks: Array<Doc<Task>>;
   materials: Array<Doc<Material>>;
+  sources: Array<Doc<Source>>;
+  start: StartState | null;
   activity: ActivityItem[];
   sync: SyncState;
   suggestion: Suggestion | null;
@@ -38,6 +55,12 @@ const taskDefaults = (): Task => ({
   schemaVersion: SCHEMA_VERSION, title: "", priority: 0, estimateMin: null, due: null, status: "todo", chapterId: null, notes: "", order: 0, createdAt: nowIso(), doneAt: null,
 });
 
+export const sourceDefaults = (): Source => ({
+  schemaVersion: SCHEMA_VERSION, title: "", authors: [], year: null, venue: "", doi: null, url: null, type: "other", abstract: "", origin: "manual",
+  openalexId: null, citedBy: null, oaUrl: null, file: null, pageCount: null, pageChunks: 0, pagesHash: null, emptyPages: [], transcribed: [], status: "toread",
+  chapterIds: [], tags: [], notes: "", card: null, error: null, createdAt: nowIso(), updatedAt: nowIso(),
+});
+
 const materialDefaults = (): Material => ({
   schemaVersion: SCHEMA_VERSION, title: "", kind: "other", role: "tabella", chapterId: null, source: { fileName: "" }, note: "",
   modifiedTime: null, inThesisAt: null, preview: null, checkedAt: null, error: null, createdAt: nowIso(),
@@ -48,7 +71,7 @@ class App {
   p!: Paths;
   uid = "";
   data: AppData = {
-    loading: true, error: null, persistent: false, project: null, settings: defaultSettings(), chapters: [], tasks: [], materials: [], activity: [], sync: emptySync(), suggestion: null, history: {},
+    loading: true, error: null, persistent: false, project: null, settings: defaultSettings(), chapters: [], tasks: [], materials: [], sources: [], start: null, activity: [], sync: emptySync(), suggestion: null, history: {},
   };
   private listeners = new Set<() => void>();
   private unsubs: Array<() => void> = [];
@@ -90,10 +113,11 @@ class App {
       [p.activity, (d) => { this.data.activity = Array.isArray(d?.items) ? (d!.items as ActivityItem[]) : []; }],
       [p.sync, (d) => { this.data.sync = migrate("sync", d, emptySync()); }],
       [p.suggestion, (d) => { this.data.suggestion = d ? (d as unknown as Suggestion) : null; }],
+      [p.start, (d) => { this.data.start = d ? (d as unknown as StartState) : null; }],
       [p.history(year), (d) => { if (d) this.data.history[year] = d as unknown as HistoryYear; else delete this.data.history[year]; }],
       [p.history(year - 1), (d) => { if (d) this.data.history[year - 1] = d as unknown as HistoryYear; else delete this.data.history[year - 1]; }],
     ];
-    this.pending = docs.length + 3;
+    this.pending = docs.length + 4;
     for (const [path, apply] of docs) {
       this.unsubs.push(s.watchDoc(path, (d, fc) => { apply(d); done(path, fc); this.emit(); }, onErr, onStale));
     }
@@ -104,6 +128,10 @@ class App {
     this.unsubs.push(s.watch(p.materials, (list, fc) => {
       this.data.materials = list.map((d) => ({ id: d.id, data: migrate("material", d.data, materialDefaults()) })).sort((a, b) => a.data.createdAt.localeCompare(b.data.createdAt));
       done("materials", fc); this.emit();
+    }, onErr, onStale));
+    this.unsubs.push(s.watch(p.sources, (list, fc) => {
+      this.data.sources = list.map((d) => ({ id: d.id, data: migrate("source", d.data, sourceDefaults()) })).sort((a, b) => b.data.createdAt.localeCompare(a.data.createdAt));
+      done("sources", fc); this.emit();
     }, onErr, onStale));
     this.unsubs.push(s.watch(p.tasks, (list, fc) => {
       this.data.tasks = list.map((d) => ({ id: d.id, data: migrate("task", d.data, taskDefaults()) })).sort((a, b) => a.data.order - b.data.order);
@@ -178,6 +206,33 @@ class App {
     this.data.materials = this.data.materials.filter((x) => x.id !== id);
     this.emit();
     await this.store.delete(this.p.material(id));
+  }
+
+  async saveSource(id: string | null, src: Source): Promise<string> {
+    const sid = id ?? this.store.newId(this.p.sources);
+    const next = { ...src, updatedAt: nowIso() };
+    const existing = this.data.sources.find((x) => x.id === sid);
+    if (existing) existing.data = next;
+    else this.data.sources.unshift({ id: sid, data: next });
+    this.emit();
+    await this.store.set(this.p.source(sid), next);
+    return sid;
+  }
+
+  async deleteSource(id: string): Promise<void> {
+    const s = this.data.sources.find((x) => x.id === id);
+    this.data.sources = this.data.sources.filter((x) => x.id !== id);
+    this.emit();
+    for (let n = 0; n < (s?.data.pageChunks ?? 0); n++) await this.store.delete(this.p.sourcePages(id, n));
+    await this.store.delete(this.p.source(id));
+  }
+
+  async saveStart(patch: Partial<StartState>): Promise<void> {
+    const cur: StartState = this.data.start ?? { schemaVersion: SCHEMA_VERSION, topic: "", goal: "", constraints: "", docs: [], proposal: null, proposedAt: null, tasksCreatedAt: null, docCreatedAt: null };
+    const next = { ...cur, ...patch, schemaVersion: SCHEMA_VERSION };
+    this.data.start = next;
+    this.emit();
+    await this.store.set(this.p.start, next);
   }
 
   async pushActivity(items: ActivityItem[]): Promise<void> {

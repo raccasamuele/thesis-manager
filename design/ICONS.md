@@ -24,3 +24,4 @@ Note lasciate così: `plan` e `kanban` differiscono per l'altezza delle colonne 
 hanno ruoli diversi); `comment` e `chat` condividono il fumetto (si distinguono per i tre punti).
 - home.svg: disegnata a mano nello stesso stile (griglia 24, tratto 1.75) quando la voce «Oggi» è diventata «Home»; non viene da Codex.
 - table.svg, chart.svg, image.svg: disegnate a mano nello stesso stile per «Grafici e tabelle»; non vengono da Codex.
+- quote.svg, compare.svg: disegnate a mano nello stesso stile (griglia 24, tratto 1.75) per le fonti (F2).

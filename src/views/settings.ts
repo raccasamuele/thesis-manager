@@ -18,6 +18,7 @@ import { searchFiles } from "../sources/drive";
 import { SOURCE_LABEL } from "../sources/adapters";
 import { ago } from "../core/format";
 import type { Project } from "../data/schema";
+import { readAiLog, AI_KIND_LABEL } from "../app/aiLog";
 
 export interface SettingsHandlers {
   onSync: (force: boolean) => void;
@@ -134,7 +135,7 @@ export function renderSettings(root: HTMLElement, on: SettingsHandlers): void {
   const look = panel({ title: "Aspetto", icon: "sun", body: h("div", { class: "btn-row" }, seg, h("span", { class: "hint", text: "Ctrl+J alterna chiaro e scuro." })) });
 
   const diag = h("div");
-  root.append(h("div", { class: "settings-grid" }, h("div", { class: "stack" }, project, look), h("div", { class: "stack" }, source, backup, diag)));
+  root.append(h("div", { class: "settings-grid" }, h("div", { class: "stack" }, project, look, aiLogPanel()), h("div", { class: "stack" }, source, backup, diag)));
   void renderDiagnostics(diag);
 
   function rerender() { renderSettings(root, on); }
@@ -199,4 +200,23 @@ async function renderDiagnostics(host: HTMLElement): Promise<void> {
     flush: true,
   }));
   await paint();
+}
+
+/** Registro d'uso dell'IA (PLAN §2.5): utile per rispettare le regole dell'ateneo e del relatore. */
+function aiLogPanel(): HTMLElement {
+  const body = h("div", { class: "pad stack-sm" }, h("p", { class: "hint", text: "Carico…" }));
+  void readAiLog(3).then((entries) => {
+    clear(body);
+    body.append(h("p", { class: "hint", text: "Ogni volta che Claude produce un testo per te l'app lo annota qui: data, tipo e quantità. Il testo della tesi non viene mai scritto da Claude." }));
+    if (!entries.length) { body.append(h("p", { class: "empty-text", text: "Nessun uso negli ultimi tre mesi." })); return; }
+    const counts = new Map<string, number>();
+    for (const e of entries) counts.set(e.kind, (counts.get(e.kind) ?? 0) + 1);
+    body.append(h("dl", { class: "kv" }, [...counts].flatMap(([k, n]) => [h("dt", { text: AI_KIND_LABEL[k as keyof typeof AI_KIND_LABEL] ?? k }), h("dd", { class: "num", text: String(n) })])));
+    body.append(h("ul", { class: "ai-log" }, entries.slice(0, 12).map((e) => h("li", null, h("span", { class: "num hint", text: new Date(e.at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }), h("span", { text: `${AI_KIND_LABEL[e.kind] ?? e.kind}: ${e.what}` })))));
+    body.append(h("div", { class: "btn-row" }, button({ label: "Copia il registro", icon: "copy", size: "sm", kind: "ghost", onClick: async () => {
+      const text = entries.map((e) => `${e.at}\t${AI_KIND_LABEL[e.kind] ?? e.kind}\t${e.what}\t${e.inChars} caratteri inviati\t${e.outChars} ricevuti`).join("\n");
+      try { await navigator.clipboard.writeText(text); toast("Registro copiato", "ok", 1500); } catch { toast("Copia non consentita in questa vista", "warn"); }
+    } })));
+  }).catch(() => { clear(body); body.append(h("p", { class: "hint", text: "Registro non disponibile in questa vista." })); });
+  return panel({ title: "Uso dell'IA", icon: "chat", body });
 }

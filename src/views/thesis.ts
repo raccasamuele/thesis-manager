@@ -18,6 +18,7 @@ import { cap } from "../runtime/caps";
 import { joinPath } from "../sources/adapters";
 import type { Doc } from "../data/store";
 import { materialsPanel } from "./materials";
+import { chapterSourcesPanel } from "./sources";
 import { staleByChapter } from "../core/materials";
 
 let selected: string | null = null;
@@ -209,7 +210,7 @@ function chapterDetail(c: Doc<Chapter>, n: number, repaint: () => void): HTMLEle
 
   const notes = panel({ title: "Note", icon: "note", body: textarea(d.notes, { rows: 5, placeholder: "Appunti tuoi su questo capitolo. Si salvano quando esci dal campo.", onChange: (v) => save({ notes: v.slice(0, 20000) }, "Note salvate") }) });
 
-  return h("div", { class: "stack" }, head, textPanel(c), comments, materialsPanel(c.id), objectives, how, sections, history, notes);
+  return h("div", { class: "stack" }, head, textPanel(c), comments, materialsPanel(c.id), chapterSourcesPanel(c.id, () => { location.hash = "#fonti"; }), objectives, how, sections, history, notes);
 }
 
 /** Link al documento originale: si apre nella sua app (Google Docs, Word), mai modificato da qui. */

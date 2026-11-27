@@ -17,6 +17,9 @@ import { renderWizard } from "./views/wizard";
 import { renderThesis, selectChapter, sourceLink, linkButton } from "./views/thesis";
 import { renderPlan, openTask } from "./views/plan";
 import { renderSettings } from "./views/settings";
+import { renderSources, openAddDialog, openExport, selectSource } from "./views/sources";
+import { renderStart } from "./views/start";
+import { logAi } from "./app/aiLog";
 import { demoToday, demoSuggestion } from "./views/demo";
 import { app } from "./app/state";
 import { runSync, onSyncStatus, syncStatus, getManualFile, setManualFile } from "./app/sync";
@@ -86,7 +89,7 @@ function render(navigated = false) {
         try {
           await app.saveProject({ ...p, setupDone: true, schemaVersion: SCHEMA_VERSION });
         } catch (e) { toast((e as Error).message, "crit"); }
-        if (!wasSetup) route = "home";
+        if (!wasSetup) route = p.source ? "home" : "avvio";
         render(true);
         if (startSync) void doSync(true);
       },
@@ -100,6 +103,26 @@ function render(navigated = false) {
     const host = h("div", { class: "page" });
     c.append(host);
     renderThesis(host, { onSync: () => void doSync(), onSetup: () => editSetup(["source"]) });
+  } else if (route === "fonti") {
+    const n = d.sources.length;
+    shell.setHeader("Fonti", n ? `${n} in biblioteca` : undefined, [
+      button({ label: "Esporta", icon: "download", size: "sm", kind: "ghost", wideLabel: true, onClick: () => openExport(d.sources.map((s) => s.data)) }),
+      button({ label: "Aggiungi", icon: "plus", size: "sm", kind: "primary", wideLabel: true, onClick: () => openAddDialog() }),
+    ]);
+    const host = h("div", { class: "page" });
+    c.append(host);
+    renderSources(host, { repaint: () => render() });
+  } else if (route === "avvio") {
+    shell.setHeader("Sto iniziando la tesi", "Indice, fonti e piano come proposte");
+    const host = h("div", { class: "page page-narrow" });
+    c.append(host);
+    renderStart(host, {
+      repaint: () => render(),
+      go: (r) => go(r),
+      useDoc: (f) => {
+        void app.saveProject({ source: { kind: "gdoc", fileId: f.id, fileName: f.title, mimeType: "application/vnd.google-apps.document" } }).then(() => { go("tesi"); void doSync(true); });
+      },
+    });
   } else if (route === "piano") {
     const open = d.tasks.filter((t) => t.data.status !== "done").length;
     shell.setHeader("Piano", open ? `${open} attività aperte` : undefined);
@@ -126,6 +149,17 @@ function renderHome(c: HTMLElement) {
     const fi = h("input", { type: "file", accept: ACCEPT, class: "sr-only", id: "manual-file" });
     fi.addEventListener("change", () => { const f = fi.files?.[0]; if (f) { setManualFile(f); void doSync(true); } });
     body.append(h("div", { class: "notice", dataset: { kind: "info" } }, icon("upload"), h("span", { text: "Per aggiornare i conteggi carica l'ultima versione del file della tesi." }), h("label", { class: "btn btn-sm", for: "manual-file", tabindex: "0" }, "Scegli il file"), fi));
+  }
+  if (!d.chapters.length && !d.start?.proposal) {
+    body.append(h("section", { class: "panel start-card suggestion" },
+      h("div", { class: "start-card-body" },
+        h("span", { class: "start-card-icon" }, icon("flag")),
+        h("div", { class: "stack-sm grow" },
+          h("h2", { class: "start-card-title", text: "Stai iniziando la tesi?" }),
+          h("p", { class: "empty-text", text: "Descrivi argomento e obiettivo e aggiungi la documentazione che hai: Claude propone un indice e le ricerche da fare, le fonti arrivano dai registri e l'app calcola il piano a ritroso dalla consegna." }),
+        ),
+        button({ label: "Inizia", icon: "chevron-right", kind: "primary", onClick: () => go("avvio") }),
+      )));
   }
   const staleMats = d.materials.filter((m) => materialState(m.data) === "stale");
   if (staleMats.length) {
@@ -191,6 +225,7 @@ async function suggest() {
     const v = await sample.json(`${SUGGEST_INSTRUCTIONS}\n\nRiepilogo:\n${summary}`, { modelTier: "default" });
     const items = parseSuggestion(v);
     if (!items.length) throw new Error("Risposta vuota");
+    void logAi({ kind: "priorita", what: items.map((x) => x.title).join("; "), tier: "default", inChars: summary.length, outChars: JSON.stringify(v).length });
     const s = { schemaVersion: SCHEMA_VERSION, items, at: Date.now(), inputHash: key };
     await app.saveSuggestion(s).catch(() => undefined);
     return { items, at: s.at };
@@ -218,6 +253,9 @@ register(
   { id: "suggest", label: "Suggerisci le priorità di oggi", group: "Azioni", icon: "compass", enabled: () => canSuggest, run: () => { go("home"); setTimeout(() => (document.querySelector(".suggestion .btn-primary") as HTMLButtonElement | null)?.click(), 50); } },
   { id: "source", label: "Cambia la sorgente della tesi", group: "Azioni", icon: "sources", run: () => editSetup(["source"]) },
   { id: "material", label: "Collega un grafico o una tabella", group: "Azioni", icon: "chart", keywords: "foglio excel csv immagine figura", run: () => openMaterialDialog(null) },
+  { id: "source.add", label: "Aggiungi una fonte", group: "Azioni", icon: "sources", keywords: "pdf doi articolo openalex crossref bibliografia", enabled: () => !!app.data.project?.setupDone, run: () => { go("fonti"); openAddDialog(); } },
+  { id: "source.export", label: "Esporta la bibliografia (BibTeX, RIS)", group: "Azioni", icon: "download", keywords: "bib ris zotero", enabled: () => app.data.sources.length > 0, run: () => openExport(app.data.sources.map((s) => s.data)) },
+  { id: "start", label: "Sto iniziando la tesi: indice, fonti e piano", group: "Azioni", icon: "flag", keywords: "avvio inizio indice proposta piano", enabled: () => !!app.data.project?.setupDone, run: () => go("avvio") },
   { id: "theme", label: "Cambia tema chiaro/scuro", group: "Aspetto", icon: "moon", keys: ["Mod", "J"], keywords: "scuro chiaro dark light", run: toggleTheme },
 );
 installShortcuts();
@@ -226,22 +264,24 @@ installShortcuts();
 function registerDynamic() {
   unregisterGroup("Capitoli");
   unregisterGroup("Attività");
+  unregisterGroup("Fonti");
   const live = app.data.chapters.filter((c) => !c.data.missing);
   register(
     ...live.map((c, i) => ({ id: `ch.${c.id}`, label: `${i + 1} · ${c.data.title}`, group: "Capitoli" as const, icon: "thesis", run: () => { selectChapter(c.id); go("tesi"); } })),
+    ...app.data.sources.slice(0, 80).map((s) => ({ id: `src.${s.id}`, label: s.data.title, group: "Fonti" as const, icon: "sources", run: () => { selectSource(s.id, ""); go("fonti"); } })),
     ...app.data.tasks.filter((t) => t.data.status !== "done").slice(0, 60).map((t) => ({ id: `task.${t.id}`, label: t.data.title, group: "Attività" as const, icon: "plan", run: () => openTask(t) })),
   );
 }
 
 window.addEventListener("hashchange", () => {
   const r = location.hash.slice(1) as Route;
-  if (r !== route && (["home", "tesi", "piano", "impostazioni"] as Route[]).includes(r)) go(r);
+  if (r !== route && (["home", "tesi", "fonti", "piano", "avvio", "impostazioni"] as Route[]).includes(r)) go(r);
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") shell.root.classList.remove("nav-open"); });
 
 /* ---------- avvio ---------- */
 const initial = location.hash.slice(1) as Route;
-route = (["home", "tesi", "piano", "impostazioni"] as Route[]).includes(initial) ? initial : "home";
+route = (["home", "tesi", "fonti", "piano", "avvio", "impostazioni"] as Route[]).includes(initial) ? initial : "home";
 
 if (!(window as { claude?: unknown }).claude && location.protocol === "file:" ) {
   // anteprima locale dell'interfaccia (sviluppo): dati di esempio, mai salvati

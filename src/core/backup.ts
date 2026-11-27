@@ -35,9 +35,11 @@ const ALLOWED = [
   /^project\/chapters\/[A-Za-z0-9_\-.~:@+]+$/,
   /^project\/tasks\/[A-Za-z0-9_\-.~:@+]+$/,
   /^project\/materials\/[A-Za-z0-9_\-.~:@+]+$/,
+  /^project\/sources\/[A-Za-z0-9_\-.~:@+]+$/,
+  /^project\/aiLog\/\d{4}-\d{2}$/,
   /^project\/snapshots\/[A-Za-z0-9_\-.~:@+]+$/,
   /^project\/history\/\d{4}$/,
-  /^project\/meta\/(activity|sync|suggestion)$/,
+  /^project\/meta\/(activity|sync|suggestion|start)$/,
 ];
 
 export class BackupError extends Error {}

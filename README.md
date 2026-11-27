@@ -6,7 +6,7 @@ come app desktop. Non scrive la tesi e non la modifica mai: legge, misura, propo
 
 > Stato: in sviluppo, fase F1 «Fondamenta» (vedi [PLAN.md](PLAN.md)).
 
-## Cosa fa (F1)
+## Cosa fa
 
 - **Home**: giorni alla consegna, avanzamento con una checklist pesata e trasparente, scadenze,
   attività aperte, ultime modifiche rilevate; priorità del giorno suggerite da Claude con motivazione.
@@ -15,6 +15,16 @@ come app desktop. Non scrive la tesi e non la modifica mai: legge, misura, propo
 - **Grafici e tabelle**: fogli Google, Excel, CSV e immagini collegati a un capitolo, con
   anteprima. A ogni sincronizzazione l'app controlla la data di modifica e segnala quando la
   versione nella tesi va aggiornata. Legge i file, non li modifica mai.
+- **Fonti** (F2): biblioteca con filtri e collegamento ai capitoli. Si aggiunge un PDF da Drive o
+  dal computer, un DOI o una ricerca nei registri OpenAlex e Crossref (dall'app desktop, con il
+  browser integrato). Dei PDF l'app salva il testo pagina per pagina (pdf.js); Claude scrive una
+  scheda con 3–6 citazioni letterali, e il codice verifica ogni citazione contro il testo della
+  pagina. Domande alla biblioteca con risposta citata per autore e pagina, confronto tra fonti
+  (CSV o tabella), esportazione BibTeX e RIS, trascrizione con Claude delle pagine scansionate.
+- **Sto iniziando la tesi**: argomento, obiettivo e documentazione → indice e ricerche proposti da
+  Claude (modificabili), fonti solo dai registri, piano a ritroso calcolato dall'app dalla consegna,
+  documento della tesi nuovo su Drive con l'indice come intestazioni.
+- **Uso dell'IA**: registro di ogni testo prodotto da Claude, in Impostazioni.
 - **Piano**: attività con priorità, durata, scadenza e capitolo; vista lista e kanban.
 - **Sorgenti**: Google Doc (Drive), file `.docx` su Drive, cartella sul computer (app desktop),
   caricamento manuale di un `.docx`, `.md` o `.txt`. La sincronizzazione rilegge il documento solo

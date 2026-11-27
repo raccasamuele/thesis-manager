@@ -2,7 +2,7 @@
 export interface Command {
   id: string;
   label: string;
-  group: "Vai a" | "Azioni" | "Aspetto" | "Capitoli" | "Attività";
+  group: "Vai a" | "Azioni" | "Aspetto" | "Capitoli" | "Fonti" | "Attività";
   icon?: string;
   /** Scorciatoia mostrata e gestita, es. ["G", "O"] (sequenza) o ["Mod", "K"]. */
   keys?: string[];
