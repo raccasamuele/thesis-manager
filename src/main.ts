@@ -12,7 +12,7 @@ import { button, skeletonRows } from "./ui/widgets";
 import { icon } from "./icons";
 import { renderToday } from "./views/today";
 import { renderWizard } from "./views/wizard";
-import { renderThesis, selectChapter } from "./views/thesis";
+import { renderThesis, selectChapter, sourceLink, linkButton } from "./views/thesis";
 import { renderPlan, openTask } from "./views/plan";
 import { renderSettings } from "./views/settings";
 import { demoToday, demoSuggestion } from "./views/demo";
@@ -116,7 +116,8 @@ function render(navigated = false) {
 function renderHome(c: HTMLElement) {
   const d = app.data;
   const now = new Date();
-  shell.setHeader("Home", `${fmtWeekday(now)} ${fmtDayLong(now)}`, [syncButton()]);
+  const link = sourceLink();
+  shell.setHeader("Home", `${fmtWeekday(now)} ${fmtDayLong(now)}`, [link ? linkButton(link) : null, syncButton()].filter(Boolean) as Node[]);
   const body = h("div", { class: "page" });
   c.append(body);
   if (d.project?.source?.kind === "manual" && !getManualFile()) {
@@ -153,7 +154,7 @@ function paintSync() {
   shell.setSync({ tone: "idle", text: d.project?.source ? "Non ancora sincronizzato" : "Nessuna sorgente scelta" });
 }
 setInterval(paintSync, 60_000);
-onSyncStatus(() => { paintSync(); const b = shell.root.querySelector<HTMLButtonElement>(".topbar-actions .btn"); if (b && route !== "piano") { const nb = syncButton(); b.replaceWith(nb); } });
+onSyncStatus(() => { paintSync(); const b = shell.root.querySelector<HTMLButtonElement>(".topbar-actions button.btn"); if (b && route !== "piano") { const nb = syncButton(); b.replaceWith(nb); } });
 
 async function doSync(force = false) {
   if (!app.data.project?.source) { toast("Scegli prima la sorgente della tesi in Impostazioni.", "warn"); return; }

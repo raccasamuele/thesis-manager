@@ -13,6 +13,9 @@ import { CHAPTER_STATUS } from "./today";
 import { fmtInt, dayKey, fmtDayShort } from "../core/format";
 import { mergeYears } from "../core/history";
 import type { Chapter } from "../data/schema";
+import type { ChapterText } from "../core/chapterText";
+import { cap } from "../runtime/caps";
+import { joinPath } from "../sources/adapters";
 import type { Doc } from "../data/store";
 
 let selected: string | null = null;
@@ -203,5 +206,66 @@ function chapterDetail(c: Doc<Chapter>, n: number, repaint: () => void): HTMLEle
 
   const notes = panel({ title: "Note", icon: "note", body: textarea(d.notes, { rows: 5, placeholder: "Appunti tuoi su questo capitolo. Si salvano quando esci dal campo.", onChange: (v) => save({ notes: v.slice(0, 20000) }, "Note salvate") }) });
 
-  return h("div", { class: "stack" }, head, comments, objectives, how, sections, history, notes);
+  return h("div", { class: "stack" }, head, textPanel(c), comments, objectives, how, sections, history, notes);
+}
+
+/** Link al documento originale: si apre nella sua app (Google Docs, Word), mai modificato da qui. */
+export function sourceLink(): { label: string; href?: string; open?: () => void } | null {
+  const s = app.data.project?.source;
+  if (!s) return null;
+  if ((s.kind === "gdoc" || s.kind === "docx-drive") && s.fileId) {
+    const url = s.kind === "gdoc" ? `https://docs.google.com/document/d/${encodeURIComponent(s.fileId)}/edit` : `https://drive.google.com/file/d/${encodeURIComponent(s.fileId)}/view`;
+    return { label: s.kind === "gdoc" ? "Apri in Google Docs" : "Apri su Drive", href: url };
+  }
+  if (s.kind === "local" && s.localDir && s.localFile) {
+    return { label: "Apri il file", open: async () => { const d = await cap("desktop"); if (!d?.shell) { toast("Il file si apre solo dall'app desktop.", "warn"); return; } d.shell.openPath(joinPath(s.localDir!, s.localFile!)).catch((e) => toast("Non riesco ad aprire il file: " + (e as Error).message, "crit")); } };
+  }
+  return null;
+}
+
+const textCache = new Map<string, { hash?: string; text: ChapterText | null }>();
+let textOpen = (() => { try { return localStorage.getItem("tm.thesis.text") !== "0"; } catch { return true; } })();
+
+/** Testo del capitolo in sola lettura, con i commenti del relatore accanto al paragrafo. */
+function textPanel(c: Doc<Chapter>): HTMLElement {
+  const d = c.data;
+  const body = h("div", { class: "ch-text" });
+  const link = sourceLink();
+  const toggle = button({ label: textOpen ? "Nascondi" : "Mostra", size: "sm", kind: "ghost", icon: textOpen ? "chevron-down" : "chevron-right", onClick: () => { textOpen = !textOpen; try { localStorage.setItem("tm.thesis.text", textOpen ? "1" : "0"); } catch { /* facoltativo */ } p.replaceWith(textPanel(c)); } });
+  toggle.setAttribute("aria-expanded", String(textOpen));
+  const actions: Node[] = [];
+  if (link) actions.push(linkButton(link));
+  actions.push(toggle);
+  const p = panel({ title: "Testo", icon: "file-text", actions, body, flush: true, cls: "ch-text-panel" });
+  if (!textOpen) { body.remove(); return p; }
+  const paint = (t: ChapterText | null) => {
+    clear(body);
+    if (!t) { body.append(h("p", { class: "empty-text pad", text: d.missing ? "Questo capitolo non è più nel documento." : "Il testo compare dopo la prossima sincronizzazione (Impostazioni → Rileggi tutto)." })); return; }
+    if (!t.blocks.length) { body.append(h("p", { class: "empty-text pad", text: "Il capitolo è ancora vuoto." })); return; }
+    const art = h("article", { class: "reader", lang: "it" });
+    for (const b of t.blocks) {
+      if (b.k === "h") { art.append(h(b.l && b.l >= 3 ? "h4" : "h3", { text: b.t })); continue; }
+      const cms = (b.c ?? []).map((i) => d.comments[i]).filter(Boolean);
+      const para = h("p", { class: cms.length ? "has-comment" : undefined, text: b.t });
+      if (!cms.length) { art.append(para); continue; }
+      art.append(h("div", { class: "reader-anchor" }, para, h("aside", { class: "reader-notes", "aria-label": "Commenti del relatore" }, cms.map((cm) => h("div", { class: "reader-note" }, h("b", { text: cm.author }), h("span", { text: cm.text }))))));
+    }
+    body.append(art, h("p", { class: "origin origin-data pad" }, icon("lock"), t.truncated ? "Sola lettura · testo tagliato per lunghezza: il resto è nel documento" : "Sola lettura · per modificare usa il documento originale"));
+  };
+  const cached = textCache.get(c.id);
+  if (cached && cached.hash === d.textHash) paint(cached.text);
+  else {
+    body.append(h("div", { class: "pad" }, h("span", { class: "skel", style: "width:90%" }), h("span", { class: "skel", style: "width:75%;margin-top:8px" }), h("span", { class: "skel", style: "width:82%;margin-top:8px" })));
+    app.store.get(app.p.chapterText(c.id)).then((raw) => {
+      const t = raw && Array.isArray((raw as { blocks?: unknown }).blocks) ? (raw as unknown as ChapterText) : null;
+      textCache.set(c.id, { hash: d.textHash, text: t });
+      paint(t);
+    }).catch((e) => { clear(body); body.append(h("p", { class: "empty-text pad", text: (e as Error).message })); });
+  }
+  return p;
+}
+
+export function linkButton(link: { label: string; href?: string; open?: () => void }): HTMLElement {
+  if (link.href) return h("a", { class: "btn btn-ghost btn-sm", href: link.href, target: "_blank", rel: "noopener noreferrer" }, icon("arrow-up-right"), h("span", { text: link.label }));
+  return button({ label: link.label, icon: "arrow-up-right", size: "sm", kind: "ghost", onClick: link.open });
 }

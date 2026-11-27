@@ -79,6 +79,8 @@ export interface Chapter {
   comments: ChapterComment[];
   /** Il capitolo non compare più nel documento all'ultima lettura. */
   missing: boolean;
+  /** Impronta del testo salvato in project/chapterText/<id> (si riscrive solo se cambia). */
+  textHash?: string;
   updatedAt: string;
 }
 

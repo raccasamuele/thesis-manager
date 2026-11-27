@@ -71,12 +71,16 @@ async function doSync(force: boolean): Promise<string> {
 
     // capitoli: si scrive solo ciò che è cambiato
     const prevById = new Map(app.data.chapters.map((c) => [c.id, JSON.stringify({ ...c.data, updatedAt: "" })]));
+    const prevText = new Map(app.data.chapters.map((c) => [c.id, c.data.textHash]));
     const writes: Array<Promise<void>> = [];
     for (const c of out.chapters) {
       if (prevById.get(c.id) === JSON.stringify({ ...c.data, updatedAt: "" })) continue;
       const existing = app.data.chapters.find((x) => x.id === c.id);
       if (existing) existing.data = c.data; else app.data.chapters.push({ id: c.id, data: c.data });
       writes.push(app.store.set(app.p.chapter(c.id), c.data));
+    }
+    for (const [id, t] of out.texts) {
+      if (force || prevText.get(id) !== t.hash) writes.push(app.store.set(app.p.chapterText(id), { schemaVersion: SCHEMA_VERSION, ...t, at: now.toISOString() }));
     }
     app.data.chapters.sort((a, b) => Number(a.data.missing) - Number(b.data.missing) || a.data.order - b.data.order);
     writes.push(app.store.set(app.p.snapshot(fileKey), out.snapshot));

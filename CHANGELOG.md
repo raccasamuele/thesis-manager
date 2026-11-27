@@ -17,6 +17,7 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 - Procedura guidata del primo avvio (dati della tesi, sorgente, cartella su Drive facoltativa).
 - Home: conto alla rovescia, linea del tempo con tappe, avanzamento con checklist pesata,
   attività di oggi, scadenze, ultime modifiche, parole scritte, priorità suggerite da Claude.
-- Tesi: capitoli, sezioni, commenti del relatore per sezione, obiettivi, stato, note, andamento.
+- Tesi: capitoli, sezioni, commenti del relatore per sezione, obiettivi, stato, note, andamento;
+  testo del capitolo in sola lettura con i commenti accanto al paragrafo; «Apri in Google Docs».
 - Piano: attività con priorità, stima, scadenza e capitolo; lista e kanban (anche da tastiera).
 - Backup JSON su Drive, download e ripristino; Diagnostica di capability e connettori.

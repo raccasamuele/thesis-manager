@@ -5,6 +5,8 @@
 import type { SourceDoc } from "./doc";
 import { outline, chaptersOf, assignComments, paragraphPrints, type Section } from "./sections";
 import { diffPrints, type Print } from "./fingerprint";
+import { chapterTexts, type ChapterText } from "./chapterText";
+import type { DocComment } from "./doc";
 import type { Chapter, ChapterComment, Snapshot, ActivityItem } from "../data/schema";
 import { SCHEMA_VERSION } from "../data/schema";
 import { safeId } from "../data/paths";
@@ -28,6 +30,8 @@ export interface SyncOutput {
   historyDay: { total: number; byChapter: Record<string, number> };
   activity: ActivityItem[];
   stats: { chapters: number; words: number; comments: number; added: number; removed: number; first: boolean };
+  /** Testo di ogni capitolo, per id del capitolo. */
+  texts: Map<string, ChapterText>;
 }
 
 export function applyRead(inp: SyncInput): SyncOutput {
@@ -86,6 +90,13 @@ export function applyRead(inp: SyncInput): SyncOutput {
     if (!used.has(p.id) && !p.data.missing) out.push({ id: p.id, isNew: false, data: { ...p.data, missing: true, words: 0, comments: [], updatedAt: iso } });
   }
 
+  // testo dei capitoli, con i commenti nello stesso ordine salvato sul capitolo
+  const byChapterComments = new Map<string, DocComment[]>();
+  for (const c of out) if (!c.data.missing) byChapterComments.set(c.data.key, c.data.comments.map((cm) => ({ id: cm.id, author: cm.author, text: cm.text, quote: cm.quote, blockIndex: comments.find((x) => x.id === cm.id)?.blockIndex })));
+  const textsByKey = chapterTexts(doc.blocks, o, byChapterComments);
+  const texts = new Map<string, ChapterText>();
+  for (const c of out) { const t = textsByKey.get(c.data.key); if (t && !c.data.missing) { texts.set(c.id, t); c.data.textHash = t.hash; } }
+
   // impronte e differenze
   const prints = paragraphPrints(doc.blocks, o);
   const prevPrints: Print[] = prevSnapshot ? prevSnapshot.h.map((h, i) => ({ h, s: prevSnapshot.s[i] ?? null, w: prevSnapshot.w[i] ?? 0 })) : [];
@@ -122,5 +133,6 @@ export function applyRead(inp: SyncInput): SyncOutput {
     historyDay: { total: o.totalWords, byChapter },
     activity,
     stats: { chapters: chapters.length, words: o.totalWords, comments: comments.length, added: d.added, removed: d.removed, first: !prevSnapshot },
+    texts,
   };
 }

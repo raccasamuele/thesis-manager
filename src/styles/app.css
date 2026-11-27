@@ -860,3 +860,17 @@
   .kanban { grid-template-columns: repeat(4, minmax(240px, 82vw)); scroll-snap-type: x mandatory; }
   .kb-col { scroll-snap-align: start; }
 }
+
+/* ---------- Lettura del capitolo ---------- */
+.reader { padding: var(--s-4) var(--s-5) var(--s-2); max-height: 70vh; overflow: auto; font-size: var(--text-md); line-height: 1.7; }
+.reader > p, .reader-anchor > p { max-width: 68ch; margin: 0 0 var(--s-3); color: var(--fg); }
+.reader h3 { font-size: var(--text-lg); margin: var(--s-5) 0 var(--s-2); }
+.reader h4 { font-size: var(--text-md); margin: var(--s-4) 0 var(--s-2); color: var(--fg-2); }
+.reader h3:first-child, .reader h4:first-child { margin-top: 0; }
+.reader-anchor { display: grid; grid-template-columns: minmax(0, 68ch) minmax(180px, 1fr); gap: var(--s-4); align-items: start; }
+.reader p.has-comment { background: color-mix(in srgb, var(--info-soft) 70%, transparent); box-shadow: -6px 0 0 color-mix(in srgb, var(--info-soft) 70%, transparent), 6px 0 0 color-mix(in srgb, var(--info-soft) 70%, transparent); border-radius: 2px; }
+.reader-notes { display: flex; flex-direction: column; gap: var(--s-2); }
+.reader-note { display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-3); border-left: 3px solid var(--info); border-radius: var(--r-xs); background: var(--surface-sunk); font-size: var(--text-sm); line-height: var(--leading); }
+.topbar-actions a.btn { text-decoration: none; color: var(--fg); }
+@media (max-width: 1080px) { .reader-anchor { grid-template-columns: 1fr; gap: var(--s-2); } .reader-anchor > p { margin-bottom: 0; } .reader-anchor { margin-bottom: var(--s-3); } }
+@media (max-width: 560px) { .reader { padding: var(--s-3) var(--s-4); max-height: none; } }
