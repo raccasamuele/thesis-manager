@@ -1,6 +1,8 @@
 import { h, clear } from "../ui/dom";
 import { icon } from "../icons";
 import { ring, bar, pill, prio, chip, panel, empty, button, skeletonRows, type PillTone } from "../ui/widgets";
+import type { ChapterStatus } from "../core/progress";
+export type { ChapterStatus };
 import { fmtInt, parseDay, daysBetween, fmtDayShort, fmtDayLong, monthShort, relativeDays, fmtMinutes } from "../core/format";
 
 /** Tutto ciò che la schermata «Oggi» mostra: calcolato da codice, mai da Claude (PLAN §2.6). */
@@ -19,7 +21,6 @@ export interface TodayModel {
   canSuggest: boolean;
 }
 
-export type ChapterStatus = "todo" | "draft" | "writing" | "review" | "supervisor" | "done";
 export const CHAPTER_STATUS: Record<ChapterStatus, { label: string; tone: PillTone }> = {
   todo: { label: "Da iniziare", tone: "idle" },
   draft: { label: "Scaletta", tone: "draft" },

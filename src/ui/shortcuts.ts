@@ -14,6 +14,11 @@ export function installShortcuts(): void {
       openPalette();
       return;
     }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.length === 1) {
+      const k = e.key.toUpperCase();
+      const c = allCommands().find((c) => c.keys && c.keys.length === 2 && c.keys[0] === "Mod" && c.keys[1] === k);
+      if (c) { e.preventDefault(); void c.run(); return; }
+    }
     if (isPaletteOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;

@@ -596,6 +596,7 @@
   .today-grid {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
   }
   .today-grid > .stack {
     display: contents;
