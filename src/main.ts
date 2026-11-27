@@ -133,7 +133,7 @@ function render(navigated = false) {
     shell.setHeader("Impostazioni");
     const host = h("div", { class: "page" });
     c.append(host);
-    renderSettings(host, { onSync: (f) => void doSync(f), onEdit: editSetup });
+    renderSettings(host, { onSync: (f) => void doSync(f), onEdit: editSetup, onDeleted: () => { wizard = null; go("home"); } });
   }
   if (!navigated) c.scrollTop = scroll;
 }

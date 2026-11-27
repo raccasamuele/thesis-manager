@@ -19,8 +19,11 @@ import { SOURCE_LABEL } from "../sources/adapters";
 import { ago } from "../core/format";
 import type { Project } from "../data/schema";
 import { readAiLog, AI_KIND_LABEL } from "../app/aiLog";
+import { deleteThesisData } from "../app/reset";
+import { openDialog } from "../ui/dialog";
 
 export interface SettingsHandlers {
+  onDeleted?: () => void;
   onSync: (force: boolean) => void;
   onEdit: (only: Array<"thesis" | "source" | "folder">) => void;
 }
@@ -135,7 +138,7 @@ export function renderSettings(root: HTMLElement, on: SettingsHandlers): void {
   const look = panel({ title: "Aspetto", icon: "sun", body: h("div", { class: "btn-row" }, seg, h("span", { class: "hint", text: "Ctrl+J alterna chiaro e scuro." })) });
 
   const diag = h("div");
-  root.append(h("div", { class: "settings-grid" }, h("div", { class: "stack" }, project, look, aiLogPanel()), h("div", { class: "stack" }, source, backup, diag)));
+  root.append(h("div", { class: "settings-grid" }, h("div", { class: "stack" }, project, look, aiLogPanel()), h("div", { class: "stack" }, source, backup, diag, dangerPanel(on))));
   void renderDiagnostics(diag);
 
   function rerender() { renderSettings(root, on); }
@@ -219,4 +222,50 @@ function aiLogPanel(): HTMLElement {
     } })));
   }).catch(() => { clear(body); body.append(h("p", { class: "hint", text: "Registro non disponibile in questa vista." })); });
   return panel({ title: "Uso dell'IA", icon: "chat", body });
+}
+
+/** Elimina la tesi dall'app (solo i dati nel database, mai i file su Drive o sul computer). */
+function dangerPanel(on: SettingsHandlers): HTMLElement {
+  const open = () => {
+    const p = app.data.project;
+    const word = (p?.title?.trim() || "ELIMINA").slice(0, 80);
+    const typed = input("", { placeholder: word });
+    const status = h("p", { class: "hint", "aria-live": "polite" });
+    const counts = [
+      [app.data.chapters.length, "capitoli"], [app.data.tasks.length, "attività"], [app.data.sources.length, "fonti con schede e testo"], [app.data.materials.length, "grafici e tabelle collegati"],
+    ].filter(([n]) => n).map(([n, l]) => `${n} ${l}`).join(", ");
+    const del = button({ label: "Elimina la tesi", icon: "trash", kind: "primary" });
+    del.classList.add("btn-danger");
+    del.disabled = true;
+    typed.addEventListener("input", () => { del.disabled = typed.value.trim() !== word; });
+    del.onclick = async () => {
+      del.disabled = true;
+      dlg.close();
+      toast("Elimino la tesi…", "info", 3000);
+      try {
+        const n = await deleteThesisData();
+        toast(`Tesi eliminata dall'app (${n} documenti). I file su Drive sono rimasti dove sono.`, "ok", 6000);
+        on.onDeleted?.();
+      } catch (e) { toast((e as Error).message, "crit", 7000); }
+    };
+    const dlBtn = button({ label: "Scarica prima un backup", icon: "download", size: "sm", onClick: async () => { try { if (await backupDownload()) toast("Backup scaricato", "ok"); } catch (e) { toast((e as Error).message, "crit"); } } });
+    const dlg = openDialog({
+      title: "Eliminare la tesi dall'app?",
+      body: h("div", { class: "stack-sm" },
+        h("p", { text: `Si cancellano dal database dell'app tutti i dati di «${p?.title || "questa tesi"}»${counts ? `: ${counts}` : ""}, oltre a storico, note, impostazioni e registro dell'IA. L'operazione non si può annullare, se non ripristinando un backup.` }),
+        h("div", { class: "notice", dataset: { kind: "info" } }, icon("lock"), h("span", { text: "Il documento della tesi, i PDF delle fonti, i fogli e i backup su Drive o sul computer NON vengono toccati." })),
+        h("div", { class: "btn-row" }, dlBtn),
+        field(`Per confermare scrivi: ${word}`, typed),
+        status,
+      ),
+      foot: [button({ label: "Annulla", kind: "ghost", onClick: () => dlg.close() }), del],
+    });
+  };
+  return panel({
+    title: "Elimina la tesi", icon: "trash", cls: "danger-zone",
+    body: h("div", { class: "pad stack-sm" },
+      h("p", { class: "hint", text: "Cancella dall'app capitoli, attività, fonti, materiali, storico e impostazioni di questa tesi, per ricominciare da capo o iniziarne un'altra. I file su Drive e sul computer restano." }),
+      h("div", { class: "btn-row" }, button({ label: "Elimina la tesi…", icon: "trash", size: "sm", onClick: open })),
+    ),
+  });
 }

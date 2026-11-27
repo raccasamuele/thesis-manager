@@ -2,6 +2,14 @@
 
 Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## [0.3.1] — 2026-11-27 · Elimina la tesi
+
+### Aggiunto
+- Impostazioni → «Elimina la tesi»: cancella dal database dell'app capitoli, attività, materiali,
+  fonti (con il testo delle pagine), istantanee, storico, registro dell'IA e impostazioni.
+  Conferma scrivendo il titolo della tesi, backup proposto prima. Drive e computer non vengono
+  toccati. Dopo l'eliminazione l'app torna alla configurazione guidata.
+
 ## [0.3.0] — 2026-11-27 · F2 «Fonti» e «Sto iniziando la tesi»
 
 ### Aggiunto

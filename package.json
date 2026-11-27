@@ -1,6 +1,6 @@
 {
   "name": "thesis-manager",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Centro di controllo personale per la tesi di laurea, come Artifact di Claude.",
   "license": "MIT",
