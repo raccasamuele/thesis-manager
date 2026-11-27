@@ -5,6 +5,8 @@ import "./styles/app.css";
 import "./styles/review.css";
 import "./styles/assistant.css";
 import "./styles/supervisor.css";
+import "./styles/glossary.css";
+import "./styles/defense.css";
 import { h, clear } from "./ui/dom";
 import { createShell, ROUTES, type Route } from "./ui/shell";
 import { register, unregisterGroup } from "./ui/commands";
@@ -27,6 +29,10 @@ import { initReview, counts as reviewCounts, review } from "./app/review";
 import { toggleAssistant, openAssistant, setAssistantContext } from "./views/assistant";
 import { aiLogText } from "./app/assistant";
 import { renderSupervisor, renderSharedView, openMeetingDialog, whenLabel } from "./views/supervisor";
+import { renderGlossary, openEntryDialog, openFormulaDialog, setGlossarySample } from "./views/glossary";
+import { initGlossary, gl } from "./app/glossary";
+import { renderDefense, setDefenseSample } from "./views/defense";
+import { initDefense, def } from "./app/defense";
 import { initSupervisor, nextMeeting, pendingActions, readShared, sup } from "./app/supervisor";
 import { selectedChapter } from "./views/thesis";
 import { logAi } from "./app/aiLog";
@@ -145,6 +151,17 @@ function render(navigated = false) {
     const host = h("div", { class: "page page-narrow" });
     c.append(host);
     renderSupervisor(host);
+  } else if (route === "dati") {
+    shell.setHeader("Dati tecnici", gl.entries.length ? `${gl.entries.length} voci nel glossario` : "Glossario, formule e unità");
+    const host = h("div", { class: "page page-narrow" });
+    c.append(host);
+    renderGlossary(host, { onGoThesis: () => go("tesi") });
+  } else if (route === "discussione") {
+    const n = def.questions.length;
+    shell.setHeader("Discussione", n ? `${def.questions.filter((q) => q.data.ready).length} domande pronte su ${n}` : "Presentazione e domande della commissione");
+    const host = h("div", { class: "page page-narrow" });
+    c.append(host);
+    renderDefense(host);
   } else if (route === "avvio") {
     shell.setHeader("Sto iniziando la tesi", "Indice, fonti e piano come proposte");
     const host = h("div", { class: "page page-narrow" });
@@ -311,6 +328,8 @@ register(
   { id: "assistant.draft", label: "Scrivi una bozza con segnaposto", group: "Azioni", icon: "file-text", keywords: "assistente bozza traccia dato mancante fonte", enabled: () => review.canSample, run: () => openAssistant("bozza") },
   { id: "ailog.copy", label: "Copia il registro d'uso dell'IA", group: "Azioni", icon: "copy", keywords: "trasparenza ateneo relatore ia intelligenza artificiale", run: async () => { try { await navigator.clipboard.writeText(await aiLogText()); toast("Registro d'uso dell'IA copiato (Markdown)", "ok"); } catch { toast("Copia non riuscita", "warn"); } } },
   { id: "meeting.new", label: "Nuovo incontro con il relatore", group: "Azioni", icon: "supervisor", keywords: "relatore appunti decisioni briefing ricevimento", enabled: () => !!app.data.project?.setupDone, run: () => openMeetingDialog(null) },
+  { id: "glossary.add", label: "Aggiungi un simbolo al glossario", group: "Azioni", icon: "table", keywords: "glossario sigla unità grandezza", enabled: () => !!app.data.project?.setupDone, run: () => openEntryDialog(null) },
+  { id: "formula.add", label: "Controlla una formula", group: "Azioni", icon: "compare", keywords: "dimensioni unità equazione dimensionale", enabled: () => !!app.data.project?.setupDone, run: () => openFormulaDialog(null) },
   { id: "start", label: "Sto iniziando la tesi: indice, fonti e piano", group: "Azioni", icon: "flag", keywords: "avvio inizio indice proposta piano", enabled: () => !!app.data.project?.setupDone, run: () => go("avvio") },
   { id: "theme", label: "Cambia tema chiaro/scuro", group: "Aspetto", icon: "moon", keys: ["Mod", "J"], keywords: "scuro chiaro dark light", run: toggleTheme },
 );
@@ -331,13 +350,13 @@ function registerDynamic() {
 
 window.addEventListener("hashchange", () => {
   const r = location.hash.slice(1) as Route;
-  if (r !== route && (["home", "tesi", "fonti", "revisione", "relatore", "piano", "avvio", "impostazioni"] as Route[]).includes(r)) go(r);
+  if (r !== route && (["home", "tesi", "fonti", "revisione", "relatore", "dati", "discussione", "piano", "avvio", "impostazioni"] as Route[]).includes(r)) go(r);
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") shell.root.classList.remove("nav-open"); });
 
 /* ---------- avvio ---------- */
 const initial = location.hash.slice(1) as Route;
-route = (["home", "tesi", "fonti", "revisione", "relatore", "piano", "avvio", "impostazioni"] as Route[]).includes(initial) ? initial : "home";
+route = (["home", "tesi", "fonti", "revisione", "relatore", "dati", "discussione", "piano", "avvio", "impostazioni"] as Route[]).includes(initial) ? initial : "home";
 
 if (!(window as { claude?: unknown }).claude && location.protocol === "file:" ) {
   // anteprima locale dell'interfaccia (sviluppo): dati di esempio, mai salvati
@@ -350,6 +369,8 @@ if (!(window as { claude?: unknown }).claude && location.protocol === "file:" ) 
   void app.init().then(async () => {
     initReview();
     initSupervisor();
+    initGlossary();
+    initDefense();
     const viewer = await cap("user");
     if (app.data.persistent && !(await viewer?.isOwner().catch(() => false))) {
       sharedView = await readShared();
@@ -363,6 +384,8 @@ if (!(window as { claude?: unknown }).claude && location.protocol === "file:" ) 
     });
     app.on(() => { registerDynamic(); render(); });
     canSuggest = !!(await cap("sample"));
+    setGlossarySample(canSuggest);
+    setDefenseSample(canSuggest);
     render(true);
     void setDockIcon();
     // sincronizzazione leggera all'apertura: controlla solo la data di modifica

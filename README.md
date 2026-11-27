@@ -32,6 +32,10 @@ come app desktop. Non scrive la tesi e non la modifica mai: legge, misura, propo
   Nel capitolo, la mappa delle affermazioni che richiedono una fonte. Si copia: la tesi non si tocca.
 - **Relatore** (G L): incontri, briefing prima dell'incontro (fatti dell'app + punti di Claude),
   appunti trasformati in decisioni e attività del Piano, stato in sola lettura da condividere.
+- **Dati tecnici** (G D): glossario di simboli e sigle, controlli dimensionali delle formule, unità
+  scritte male o in modi diversi nel testo.
+- **Discussione** (G C): presentazione a tempo, domande probabili della commissione, prove di
+  risposta a voce con statistiche e commento.
 - **Uso dell'IA**: registro di ogni testo prodotto da Claude, in Impostazioni, esportabile in Markdown.
 - **Piano**: attività con priorità, durata, scadenza e capitolo; vista lista e kanban.
 - **Sorgenti**: Google Doc (Drive), file `.docx` su Drive, cartella sul computer (app desktop),

@@ -1,0 +1,31 @@
+/* ---------- Dati tecnici (F5) ---------- */
+.gl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3) var(--s-4); }
+.gl-mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+.gl-sym { font-weight: var(--weight-semibold); font-style: italic; white-space: nowrap; }
+.gl-ok, .gl-bad { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); }
+.gl-ok { color: var(--ok); }
+.gl-bad { color: var(--warn); }
+.gl-check { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; }
+.gl-check:empty { display: none; }
+.gl-check ul, .gl-issues { margin: 0; padding-left: 1.2em; font-size: var(--text-sm); }
+.gl-scroll { overflow-x: auto; }
+.gl-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.gl-table th, .gl-table td { text-align: left; padding: var(--s-2) var(--s-4); border-top: 1px solid var(--border); vertical-align: top; }
+.gl-table th { font-size: var(--text-xs); color: var(--fg-3); font-weight: var(--weight-medium); border-top: 0; }
+.gl-table tbody tr { cursor: pointer; }
+.gl-table tbody tr:hover { background: var(--surface-hover); }
+.gl-table tbody tr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.gl-formulas, .gl-units { list-style: none; margin: 0; padding: 0; }
+.gl-frow { display: flex; align-items: center; gap: var(--s-3); width: 100%; padding: var(--s-3) var(--s-4); border: 0; border-top: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; flex-wrap: wrap; }
+.gl-formulas li:first-child .gl-frow { border-top: 0; }
+.gl-frow:hover { background: var(--surface-hover); }
+.gl-frow .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gl-units li { display: flex; align-items: baseline; gap: var(--s-3); padding: var(--s-2) var(--s-4); border-top: 1px solid var(--border); flex-wrap: wrap; }
+.gl-units li:first-child { border-top: 0; }
+.gl-kind { font-size: var(--text-xs); color: var(--warn); font-weight: var(--weight-medium); min-width: 120px; }
+.gl-used { margin: 0 0 var(--s-2); font-size: var(--text-sm); }
+.panel-body:not(.flush) > .gl-formulas, .panel-body:not(.flush) > .gl-units { margin: 0 calc(-1 * var(--s-4)); }
+.gl-toolbar .rv-search { width: 240px; height: 30px; font-size: var(--text-sm); }
+.gl-props { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4); }
+.gl-prop { gap: var(--s-3); align-items: baseline; }
+@media (max-width: 480px) { .gl-grid { grid-template-columns: 1fr; } .gl-table th, .gl-table td { padding: var(--s-2) var(--s-3); } }

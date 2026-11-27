@@ -2,6 +2,27 @@
 
 Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## [0.7.0] — 2026-11-27 · F5 «Dati e discussione»
+
+### Aggiunto
+- Sezione Dati tecnici (G D): glossario di simboli (grandezza, unità, dimensione calcolata) e di
+  sigle, in `project/glossary/<id>`. Claude propone le voci dal testo dei capitoli; il codice
+  controlla che ogni simbolo compaia davvero nel testo e le voci si confermano una per una.
+  L'elenco dei simboli e delle sigle si copia o si scarica in Markdown.
+- Controlli dimensionali senza IA: unità SI con prefissi, potenze e unità composte (kWh, W/(m²·K),
+  €/kWh…); formule in `project/formulas/<id>` controllate membro per membro, con somme tra
+  grandezze diverse, argomenti di exp/ln/sin non adimensionali e simboli mancanti dal glossario.
+- Unità nel testo: scritture sbagliate («kw», «Kg», «mq»), numero attaccato all'unità («12kW») e
+  la stessa unità scritta in modi diversi («kWh» e «kW·h»). Riquadro «Dati tecnici» nel capitolo
+  con simboli usati, formule e problemi delle unità.
+- Sezione Discussione (G C): scaletta della presentazione divisa per minuti in proporzione alle
+  parole dei capitoli e prova a tempo (Spazio per la parte successiva); domande probabili della
+  commissione proposte da Claude a partire dalla struttura e dai punti deboli della revisione;
+  prove di risposta a voce (dettatura) o per iscritto, a tempo, con le domande lette ad alta
+  voce, statistiche del codice (durata, parole al minuto, intercalari) e commento di Claude.
+  Domande in `project/defenseQ/<id>`, impostazioni in `project/meta/defense`.
+- Nuove capability facoltative: `dictation` e `tts`.
+
 ## [0.6.0] — 2026-11-27 · F4 «Relatore»
 
 ### Aggiunto
