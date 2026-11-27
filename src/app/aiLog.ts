@@ -5,9 +5,9 @@
 import { app } from "./state";
 import { SCHEMA_VERSION } from "../data/schema";
 
-export type AiKind = "priorita" | "scheda" | "domanda" | "trascrizione" | "avvio" | "revisione";
+export type AiKind = "priorita" | "scheda" | "domanda" | "trascrizione" | "avvio" | "revisione" | "assistente" | "scrittura" | "fonti-affermazioni";
 export const AI_KIND_LABEL: Record<AiKind, string> = {
-  priorita: "Priorità del giorno", scheda: "Scheda di una fonte", domanda: "Domanda alla biblioteca", trascrizione: "Trascrizione di pagine scansionate", avvio: "Proposta di indice per l'avvio", revisione: "Revisione di un capitolo",
+  priorita: "Priorità del giorno", scheda: "Scheda di una fonte", domanda: "Domanda alla biblioteca", trascrizione: "Trascrizione di pagine scansionate", avvio: "Proposta di indice per l'avvio", revisione: "Revisione di un capitolo", assistente: "Domanda all'assistente", scrittura: "Scrittura assistita", "fonti-affermazioni": "Mappa affermazioni e fonti",
 };
 
 export interface AiLogEntry { at: string; kind: AiKind; what: string; tier: string; inChars: number; outChars: number }

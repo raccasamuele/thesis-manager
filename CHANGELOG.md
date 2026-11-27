@@ -2,6 +2,22 @@
 
 Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## [0.5.0] — 2026-11-27 · F3 «Assistente e scrittura»
+
+### Aggiunto
+- Pannello dell'assistente apribile da ogni schermata (Ctrl/⌘+I o palette), che sa quale
+  schermata e quale capitolo sono aperti. «Chiedi»: risposte con strumenti che leggono capitoli,
+  segnalazioni, attività e fonti (citate con autore e pagina).
+- Scrittura assistita: scaletta del capitolo, «Migliora il mio testo» con le differenze parola per
+  parola, bozza con i segnaposto `[DATO MANCANTE]` e `[FONTE?]` evidenziati e contati. Niente dati né
+  riferimenti inventati; le proposte si copiano, l'app non scrive nella tesi.
+- Riquadro «Affermazioni e fonti» nel capitolo: Claude individua le affermazioni che richiedono una
+  fonte e propone fonti della biblioteca; il codice verifica l'affermazione nel testo e il passaggio
+  nel PDF della fonte (una fonte senza passaggio ritrovato resta «da verificare»). Salvato in
+  `project/claims/<capitolo>`, nel backup e nell'eliminazione della tesi.
+- Registro d'uso dell'IA completo (revisioni, assistente, scrittura, mappa delle fonti) ed
+  esportabile in Markdown dal pannello o copiabile dalla palette.
+
 ## [0.4.0] — 2026-11-27 · F3 «Revisione»
 
 ### Aggiunto

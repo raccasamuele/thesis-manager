@@ -24,7 +24,13 @@ come app desktop. Non scrive la tesi e non la modifica mai: legge, misura, propo
 - **Sto iniziando la tesi**: argomento, obiettivo e documentazione → indice e ricerche proposti da
   Claude (modificabili), fonti solo dai registri, piano a ritroso calcolato dall'app dalla consegna,
   documento della tesi nuovo su Drive con l'indice come intestazioni.
-- **Uso dell'IA**: registro di ogni testo prodotto da Claude, in Impostazioni.
+- **Revisione** (F3): Claude rilegge capitoli o tesi intera per tipo (linguistica, struttura,
+  tecnica, coerenza, citazioni, linee guida) e segnala solo i passaggi con un problema, verificati
+  alla lettera nel testo; stati e storico; dalla seconda volta rilegge solo i paragrafi cambiati.
+- **Assistente** (Ctrl/⌘+I): domande con accesso a capitoli, segnalazioni, attività e fonti;
+  scaletta, «migliora il mio testo» con le differenze, bozza con `[DATO MANCANTE]` e `[FONTE?]`.
+  Nel capitolo, la mappa delle affermazioni che richiedono una fonte. Si copia: la tesi non si tocca.
+- **Uso dell'IA**: registro di ogni testo prodotto da Claude, in Impostazioni, esportabile in Markdown.
 - **Piano**: attività con priorità, durata, scadenza e capitolo; vista lista e kanban.
 - **Sorgenti**: Google Doc (Drive), file `.docx` su Drive, cartella sul computer (app desktop),
   caricamento manuale di un `.docx`, `.md` o `.txt`. La sincronizzazione rilegge il documento solo

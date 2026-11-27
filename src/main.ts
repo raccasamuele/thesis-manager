@@ -3,6 +3,7 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/app.css";
 import "./styles/review.css";
+import "./styles/assistant.css";
 import { h, clear } from "./ui/dom";
 import { createShell, ROUTES, type Route } from "./ui/shell";
 import { register, unregisterGroup } from "./ui/commands";
@@ -22,6 +23,9 @@ import { renderSources, openAddDialog, openExport, selectSource } from "./views/
 import { renderStart } from "./views/start";
 import { renderReview, openReviewDialog, filterChapter } from "./views/review";
 import { initReview, counts as reviewCounts, review } from "./app/review";
+import { toggleAssistant, openAssistant, setAssistantContext } from "./views/assistant";
+import { aiLogText } from "./app/assistant";
+import { selectedChapter } from "./views/thesis";
 import { logAi } from "./app/aiLog";
 import { demoToday, demoSuggestion } from "./views/demo";
 import { app } from "./app/state";
@@ -271,6 +275,11 @@ register(
   { id: "source.add", label: "Aggiungi una fonte", group: "Azioni", icon: "sources", keywords: "pdf doi articolo openalex crossref bibliografia", enabled: () => !!app.data.project?.setupDone, run: () => { go("fonti"); openAddDialog(); } },
   { id: "source.export", label: "Esporta la bibliografia (BibTeX, RIS)", group: "Azioni", icon: "download", keywords: "bib ris zotero", enabled: () => app.data.sources.length > 0, run: () => openExport(app.data.sources.map((s) => s.data)) },
   { id: "review.start", label: "Avvia una revisione", group: "Azioni", icon: "review", keywords: "rivedi controlla errori linguistica tecnica coerenza citazioni linee guida", enabled: () => review.canSample && !review.run.running && app.data.chapters.length > 0, run: () => openReviewDialog(null) },
+  { id: "assistant", label: "Apri o chiudi l'assistente", group: "Azioni", icon: "chat", keys: ["Mod", "I"], keywords: "claude chiedi domanda aiuto", enabled: () => !!app.data.project?.setupDone, run: toggleAssistant },
+  { id: "assistant.outline", label: "Proponi una scaletta per un capitolo", group: "Azioni", icon: "list", keywords: "assistente struttura indice sezioni", enabled: () => review.canSample, run: () => openAssistant("scaletta") },
+  { id: "assistant.improve", label: "Migliora il mio testo", group: "Azioni", icon: "edit", keywords: "assistente riscrivi correggi stile", enabled: () => review.canSample, run: () => openAssistant("migliora") },
+  { id: "assistant.draft", label: "Scrivi una bozza con segnaposto", group: "Azioni", icon: "file-text", keywords: "assistente bozza traccia dato mancante fonte", enabled: () => review.canSample, run: () => openAssistant("bozza") },
+  { id: "ailog.copy", label: "Copia il registro d'uso dell'IA", group: "Azioni", icon: "copy", keywords: "trasparenza ateneo relatore ia intelligenza artificiale", run: async () => { try { await navigator.clipboard.writeText(await aiLogText()); toast("Registro d'uso dell'IA copiato (Markdown)", "ok"); } catch { toast("Copia non riuscita", "warn"); } } },
   { id: "start", label: "Sto iniziando la tesi: indice, fonti e piano", group: "Azioni", icon: "flag", keywords: "avvio inizio indice proposta piano", enabled: () => !!app.data.project?.setupDone, run: () => go("avvio") },
   { id: "theme", label: "Cambia tema chiaro/scuro", group: "Aspetto", icon: "moon", keys: ["Mod", "J"], keywords: "scuro chiaro dark light", run: toggleTheme },
 );
@@ -309,6 +318,12 @@ if (!(window as { claude?: unknown }).claude && location.protocol === "file:" ) 
   render(true);
   void app.init().then(async () => {
     initReview();
+    setAssistantContext(() => {
+      const label = ROUTES.find((x) => x.id === route)?.label ?? (route === "avvio" ? "Sto iniziando la tesi" : "Impostazioni");
+      const chId = route === "tesi" ? selectedChapter() : null;
+      const ch = chId ? app.data.chapters.find((c) => c.id === chId) : null;
+      return { screen: ch ? `${label} › ${ch.data.title}` : label, chapterId: ch ? ch.id : null };
+    });
     app.on(() => { registerDynamic(); render(); });
     canSuggest = !!(await cap("sample"));
     render(true);

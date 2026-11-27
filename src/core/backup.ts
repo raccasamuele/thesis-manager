@@ -41,6 +41,7 @@ const ALLOWED = [
   /^project\/history\/\d{4}$/,
   /^project\/findings\/[A-Za-z0-9_\-.~:@+]+$/,
   /^project\/reviews\/[A-Za-z0-9_\-.~:@+]+$/,
+  /^project\/claims\/[A-Za-z0-9_\-.~:@+]+$/,
   /^project\/meta\/(activity|sync|suggestion|start|review)$/,
 ];
 

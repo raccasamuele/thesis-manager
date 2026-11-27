@@ -140,7 +140,7 @@ export async function verifyDoi(id: string, doi: string): Promise<void> {
 
 /* ---------------- scheda ---------------- */
 
-function thesisContext(): string {
+export function thesisContext(): string {
   const p = app.data.project;
   const st = app.data.start;
   const parts = [p?.title && `Titolo della tesi: ${p.title}`, p?.course && `Corso: ${p.course}`, st?.goal && `Obiettivo: ${st.goal}`];
@@ -223,9 +223,23 @@ Se le fonti non rispondono, dillo chiaramente: non usare conoscenze esterne e no
 export async function askLibrary(question: string, opts: { onText?: (t: string) => void; onTool?: (msg: string) => void; signal?: AbortSignal } = {}): Promise<Answer> {
   const sample = await cap("sample");
   if (!sample) throw new Error("Claude non è disponibile in questa vista.");
-  const readable = app.data.sources.filter((s) => s.data.pageChunks > 0 && s.data.status !== "discarded");
-  if (!readable.length) throw new Error("Nessuna fonte ha ancora il testo: apri una fonte e premi «Leggi il PDF».");
   const consulted = new Map<string, { id: string; cite: string; page: number }>();
+  const { tools, readable } = libraryTools(consulted, opts.onTool);
+  if (!readable.length) throw new Error("Nessuna fonte ha ancora il testo: apri una fonte e premi «Leggi il PDF».");
+  const input = `${ASK_INSTRUCTIONS}\n\n${thesisContext()}\n\nDomanda: ${question}`;
+  let text: string;
+  try {
+    const r = await sample(input, { tools, modelTier: "default", signal: opts.signal, onText: ({ text: t }: { text: string }) => opts.onText?.(t) });
+    text = r.text;
+  } catch (e) { throw new Error(sampleError(e)); }
+  void logAi({ kind: "domanda", what: question, tier: "default", inChars: input.length, outChars: text.length });
+  return { text, consulted: [...consulted.values()], at: new Date().toISOString() };
+}
+
+/** Strumenti per leggere la biblioteca (usati dalle domande e dall'assistente). */
+export function libraryTools(consulted: Map<string, { id: string; cite: string; page: number }>, onTool?: (msg: string) => void) {
+  const opts = { onTool };
+  const readable = app.data.sources.filter((s) => s.data.pageChunks > 0 && s.data.status !== "discarded");
   const cite = (id: string) => shortCite(app.data.sources.find((s) => s.id === id)!.data);
   const tools = [
     {
@@ -267,14 +281,7 @@ export async function askLibrary(question: string, opts: { onText?: (t: string) 
       },
     },
   ];
-  const input = `${ASK_INSTRUCTIONS}\n\n${thesisContext()}\n\nDomanda: ${question}`;
-  let text: string;
-  try {
-    const r = await sample(input, { tools, modelTier: "default", signal: opts.signal, onText: ({ text: t }: { text: string }) => opts.onText?.(t) });
-    text = r.text;
-  } catch (e) { throw new Error(sampleError(e)); }
-  void logAi({ kind: "domanda", what: question, tier: "default", inChars: input.length, outChars: text.length });
-  return { text, consulted: [...consulted.values()], at: new Date().toISOString() };
+  return { tools, readable };
 }
 
 /* ---------------- esportazione ---------------- */

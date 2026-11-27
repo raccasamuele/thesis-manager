@@ -58,7 +58,7 @@ export const CAP_INFO: Record<CapName, { label: string; icon: string; needed: st
   db: { label: "Database dell'app", icon: "database", needed: "Senza database i dati restano solo finché la finestra è aperta." },
   user: { label: "Identità", icon: "user", needed: "Serve per l'area privata dei tuoi dati (data/users/<id>)." },
   mcp: { label: "Connettori", icon: "plug", needed: "Google Drive (lettura della tesi, backup) e il browser integrato." },
-  sample: { label: "Claude", icon: "chat", needed: "Priorità del giorno, schede delle fonti, domande alla biblioteca, proposta di indice." },
+  sample: { label: "Claude", icon: "chat", needed: "Priorità del giorno, schede delle fonti, domande alla biblioteca, proposta di indice, revisione, assistente e scrittura assistita." },
   desktop: { label: "App desktop", icon: "monitor", needed: "Cartella sul computer e installazione come app: solo nell'app desktop di Claude." },
   downloads: { label: "Download", icon: "download", needed: "Per salvare il backup sul computer." },
 };
