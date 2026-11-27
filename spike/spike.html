@@ -1,0 +1,1108 @@
+<title>Thesis Manager Spike</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* Layout: banco di prova — una colonna di schede-test, intestazione con ambiente e riepilogo, esiti come "pill" di stato */
+:root{
+  --bg:#f4f6f6; --surface:#ffffff; --sunk:#eef1f1; --fg:#152120; --muted:#5a6866; --line:#d9dfde;
+  --accent:#0b6a62; --accent-fg:#ffffff; --accent-soft:#e1f0ee;
+  --pass:#1d7a3b; --pass-bg:#e4f3e8; --part:#9a5c00; --part-bg:#fbefd9; --fail:#b0281f; --fail-bg:#fbe6e3; --idle:#6f7d7b; --idle-bg:#eaeeee;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-head:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1514; --surface:#162020; --sunk:#111a19; --fg:#e3ecea; --muted:#9aaba8; --line:#2a3836;
+  --accent:#4fc2b5; --accent-fg:#06201d; --accent-soft:#163331;
+  --pass:#6fd08f; --pass-bg:#173523; --part:#f0b45a; --part-bg:#3a2a10; --fail:#f2877d; --fail-bg:#3d1916; --idle:#93a3a0; --idle-bg:#1f2a29;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1514; --surface:#162020; --sunk:#111a19; --fg:#e3ecea; --muted:#9aaba8; --line:#2a3836;
+  --accent:#4fc2b5; --accent-fg:#06201d; --accent-soft:#163331;
+  --pass:#6fd08f; --pass-bg:#173523; --part:#f0b45a; --part-bg:#3a2a10; --fail:#f2877d; --fail-bg:#3d1916; --idle:#93a3a0; --idle-bg:#1f2a29;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-head);font-weight:600;text-wrap:balance;margin:0;letter-spacing:.005em}
+h1{font-size:1.9rem;line-height:1.15}
+h2{font-size:1.05rem}
+p{margin:0}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-size:.86em}
+header.top{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{max-width:68ch;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--f-mono);font-size:.78rem;padding:3px 9px;border-radius:999px;background:var(--idle-bg);color:var(--idle);border:1px solid transparent;white-space:nowrap}
+.chip.ok{background:var(--pass-bg);color:var(--pass)}
+.chip.no{background:var(--fail-bg);color:var(--fail)}
+.chip.wait{background:var(--part-bg);color:var(--part)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.stat{background:var(--sunk);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column}
+.stat b{font-family:var(--f-head);font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:.8rem;color:var(--muted)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted);min-width:0;flex:1 1 220px}
+input[type=text],select,textarea{font:inherit;font-size:.92rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 10px;width:100%;min-width:0}
+textarea{min-height:64px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-size:.9rem;font-weight:500;border-radius:7px;padding:7px 14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+button.warn{border-color:var(--part);color:var(--part)}
+button:disabled{opacity:.5;cursor:progress}
+.tests{display:flex;flex-direction:column;gap:10px}
+details.test{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.test>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:12px 16px}
+details.test>summary::-webkit-details-marker{display:none}
+.code{font-family:var(--f-mono);font-size:.82rem;color:var(--muted)}
+.ttl{display:flex;flex-direction:column;min-width:0}
+.ttl small{color:var(--muted);font-size:.8rem}
+.pill{font-family:var(--f-mono);font-size:.74rem;padding:3px 10px;border-radius:999px;white-space:nowrap;background:var(--idle-bg);color:var(--idle)}
+.pill.pass{background:var(--pass-bg);color:var(--pass)}
+.pill.partial{background:var(--part-bg);color:var(--part)}
+.pill.fail{background:var(--fail-bg);color:var(--fail)}
+.pill.running{background:var(--accent-soft);color:var(--accent)}
+.body{padding:0 16px 16px 76px;display:flex;flex-direction:column;gap:12px}
+.q{max-width:72ch}
+.out{background:var(--sunk);border-radius:8px;padding:10px 12px;font-family:var(--f-mono);font-size:.8rem;line-height:1.55;max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word;min-height:38px}
+.out .l-ok{color:var(--pass)} .out .l-warn{color:var(--part)} .out .l-err{color:var(--fail)} .out .l-dim{color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.76rem;text-transform:uppercase;letter-spacing:.05em}
+td.n{font-variant-numeric:tabular-nums;text-align:right}
+.note{font-size:.84rem;color:var(--muted);max-width:72ch}
+pre.prompt{background:var(--sunk);border-radius:8px;padding:10px 12px;font-family:var(--f-mono);font-size:.8rem;white-space:pre-wrap;margin:0}
+.answer{background:var(--sunk);border-radius:8px;padding:12px;white-space:pre-wrap;font-size:.9rem;max-height:360px;overflow:auto}
+@media (max-width:640px){.body{padding-left:16px}details.test>summary{grid-template-columns:36px 1fr;}.pill{grid-column:2;justify-self:start}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Thesis Manager · verifica tecnica</span>
+    <h1>Thesis Manager Spike</h1>
+    <p class="lede">Tredici prove per capire cosa regge davvero prima di costruire l'app. Ogni prova salva il suo esito nel database dell'artifact: quando hai finito, Claude legge i risultati da lì e scrive il rapporto. Lavora solo sulla cartella di test che indichi qui sotto.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="env-h">
+    <h2 id="env-h">Ambiente di questa vista</h2>
+    <div class="chips" id="envChips"><span class="chip wait">avvio in corso…</span></div>
+    <p class="note" id="envNote">Le funzioni compaiono man mano che la piattaforma le rende disponibili (fino a 10 secondi).</p>
+  </section>
+
+  <section class="panel" aria-labelledby="cfg-h">
+    <h2 id="cfg-h">Cartella di test su Google Drive</h2>
+    <p class="note">Incolla il link della cartella (oppure scrivi il suo nome). Deve contenere un Google Doc di prova con 2–3 capitoli e almeno un commento, e 2–3 PDF. Meglio materiale non riservato.</p>
+    <div class="row">
+      <label class="f" for="folderInput">Link o nome della cartella<input type="text" id="folderInput" placeholder="https://drive.google.com/drive/folders/…"></label>
+      <button class="primary" id="folderBtn">Usa questa cartella</button>
+    </div>
+    <p class="mono muted" id="folderStatus">Nessuna cartella scelta.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="sum-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="sum-h">Riepilogo</h2>
+      <div class="row">
+        <button id="copyReportBtn">Copia riepilogo</button>
+        <button id="saveReportBtn">Esporta rapporto (JSON)</button>
+      </div>
+    </div>
+    <div class="summary">
+      <div class="stat"><b id="cPass">0</b><span>riuscite</span></div>
+      <div class="stat"><b id="cPart">0</b><span>con riserva</span></div>
+      <div class="stat"><b id="cFail">0</b><span>fallite</span></div>
+      <div class="stat"><b id="cIdle">13</b><span>da eseguire</span></div>
+    </div>
+    <p class="note" id="reportNote"></p>
+  </section>
+
+  <div class="tests" id="tests"></div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------- costanti ---------- */
+const DRIVE = "Google Drive";
+const BROWSER = "host:claude_browser";
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+const STATUS_LABEL = { idle: "da eseguire", running: "in corso", pass: "riuscita", partial: "con riserva", fail: "fallita" };
+
+const S = {
+  cap: {}, db: null, user: null, mcp: null, sample: null, desktop: null, downloads: null, uid: null,
+  cfg: {}, results: {}, files: [], docText: null, docMd: null, pdf: {}, cards: [], lastDocx: null,
+  writeChains: {}
+};
+
+/* ---------- utilità DOM ---------- */
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return n;
+}
+const short = (s, n) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n) + "…" : s; };
+const fmtMs = ms => ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(1) + " s";
+const nowIso = () => new Date().toISOString();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const countWords = s => (String(s).match(/[\p{L}\p{N}][\p{L}\p{N}'’\-]*/gu) || []).length;
+function cyrb53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, "0");
+}
+function b64ToBytes(b64) {
+  const bin = atob(b64.replace(/\s+/g, ""));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = res; s.onerror = () => rej(new Error("Caricamento non riuscito: " + src));
+    document.head.appendChild(s);
+  });
+}
+let pdfjsPromise = null;
+function ensurePdfjs() {
+  if (!pdfjsPromise) pdfjsPromise = (async () => {
+    await loadScript(PDFJS + "pdf.worker.min.js");
+    await loadScript(PDFJS + "pdf.min.js");
+    const lib = window.pdfjsLib;
+    if (!lib) throw new Error("pdf.js non disponibile");
+    lib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js";
+    return lib;
+  })().catch(e => { pdfjsPromise = null; throw e; });
+  return pdfjsPromise;
+}
+
+/* ---------- errori leggibili ---------- */
+function explain(e, server) {
+  const code = e && e.code;
+  const msg = (e && e.message) || String(e);
+  const hints = {
+    server_not_connected: server === BROWSER
+      ? "Il browser integrato risponde solo aprendo l'artifact dall'app desktop di Claude (e solo al proprietario)."
+      : "Collega Google Drive in claude.ai → Impostazioni → Connettori, poi ricarica.",
+    needs_reauth: "Ricollega Google Drive in claude.ai → Impostazioni → Connettori.",
+    not_in_manifest: "Accesso non consentito per questa pagina (consenso rifiutato o strumento non dichiarato).",
+    approval_required: "Serve la tua approvazione: riprova e premi Consenti.",
+    not_granted: "Funzione non autorizzata in questa vista.",
+    rate_limited: "Troppe richieste o limite d'uso raggiunto: riprova più tardi.",
+    tools_unavailable: "Questa vista non supporta gli strumenti della pagina.",
+    prompt_too_large: "Testo troppo lungo per una sola richiesta.",
+    invalid_json: "La risposta non era JSON valido.",
+    cancelled: "Operazione annullata o non confermata.",
+    tool_error: "Lo strumento ha risposto con un errore."
+  };
+  return (code ? code + ": " : "") + short(msg, 300) + (hints[code] ? "  → " + hints[code] : "");
+}
+
+/* ---------- lettura tollerante dei risultati MCP ---------- */
+function resultText(r) {
+  if (r == null) return "";
+  const p = r.payload;
+  if (typeof p === "string") return p;
+  if (p && typeof p === "object") {
+    for (const k of ["content", "text", "markdown", "body", "fileContent"]) if (typeof p[k] === "string") return p[k];
+  }
+  if (Array.isArray(r.content)) {
+    const t = r.content.filter(b => b && b.type === "text").map(b => b.text).join("\n");
+    if (t) return t;
+  }
+  return longestString(p) || "";
+}
+function longestString(o, depth = 0) {
+  if (o == null || depth > 6) return "";
+  if (typeof o === "string") return o;
+  let best = "";
+  if (typeof o === "object") for (const v of Object.values(o)) { const s = longestString(v, depth + 1); if (s.length > best.length) best = s; }
+  return best;
+}
+function resultBase64(r) {
+  const cand = [];
+  const walk = (o, d) => {
+    if (o == null || d > 6) return;
+    if (typeof o === "string") { if (o.length > 64 && /^[A-Za-z0-9+/=\s]+$/.test(o.slice(0, 2000))) cand.push(o); return; }
+    if (typeof o === "object") for (const v of Object.values(o)) walk(v, d + 1);
+  };
+  walk(r.payload, 0); walk(r.content, 0);
+  cand.sort((a, b) => b.length - a.length);
+  return cand[0] || null;
+}
+function payloadKeys(r) {
+  const p = r && r.payload;
+  if (p && typeof p === "object" && !Array.isArray(p)) return Object.keys(p).join(", ");
+  return typeof p;
+}
+
+/* ---------- capability ---------- */
+async function useCap(name) {
+  try { return window.claude && window.claude.use ? await window.claude.use(name) : null; } catch { return null; }
+}
+async function drive(tool, input) {
+  if (!S.mcp) throw { code: "not_granted", message: "Connettori non disponibili in questa vista." };
+  return S.mcp.callTool(DRIVE, tool, input);
+}
+async function browser(tool, input) {
+  if (!S.mcp) throw { code: "not_granted", message: "Connettori non disponibili in questa vista." };
+  return S.mcp.callTool(BROWSER, tool, input);
+}
+
+/* ---------- archivio esiti ---------- */
+function saveDoc(path, data) {
+  if (!S.db) return Promise.resolve();
+  const prev = S.writeChains[path] || Promise.resolve();
+  const next = prev.catch(() => {}).then(() => S.db.doc(path).set(data));
+  S.writeChains[path] = next;
+  return next;
+}
+async function saveResult(id, patch) {
+  const cur = Object.assign({}, S.results[id] || {}, patch, { at: nowIso() });
+  S.results[id] = cur;
+  renderStatus(id);
+  try { await saveDoc("results/" + id, JSON.parse(JSON.stringify(cur))); }
+  catch (e) { log(id, "Esito non salvato nel database: " + explain(e), "err"); }
+}
+
+/* ---------- definizione dei test ---------- */
+const TESTS = [
+  { id: "T01", title: "Persistenza dei dati", q: "I dati restano dopo la chiusura dell'app e dopo una nuova pubblicazione? L'area privata per utente funziona?", build: buildT1 },
+  { id: "T02", title: "Lettura della tesi (Google Doc)", q: "Dal Doc escono testo, commenti e intestazioni dei capitoli? Il conteggio parole per capitolo è sensato?", build: buildT2 },
+  { id: "T03", title: "Rilevamento delle modifiche", q: "Se modifichi il Doc, l'app capisce quali paragrafi sono cambiati senza rianalizzare tutto?", build: buildT3 },
+  { id: "T04", title: "PDF: pagine, tabelle, formule", q: "Il connettore conserva i numeri di pagina? pdf.js dà un testo migliore pagina per pagina?", build: buildT4 },
+  { id: "T05", title: "Scheda fonte con Claude", q: "Claude compila una scheda strutturata? Le citazioni che riporta si trovano davvero nel PDF, alla pagina indicata? Quanto tempo serve?", build: buildT5 },
+  { id: "T06", title: "Assistente con strumenti", q: "Claude risponde leggendo solo le schede che gli servono dal database, tramite funzioni della pagina?", build: buildT6 },
+  { id: "T07", title: "Ricerca fonti e verifica DOI", q: "Dal browser integrato si interrogano OpenAlex e Crossref senza uscire dall'app?", build: buildT7 },
+  { id: "T08", title: "Scrittura su Drive", q: "L'app crea cartelle, un Doc di report e un file di backup nella cartella di test?", build: buildT8 },
+  { id: "T09", title: "Installazione, copia, download", q: "Si installa come app desktop? Il pulsante Copia funziona? Si scarica un file BibTeX?", build: buildT9 },
+  { id: "T10", title: "Uso da smartphone", q: "Quali funzioni restano disponibili aprendo l'artifact dall'app Claude sul telefono?", build: buildT10 },
+  { id: "T11", title: "Portabilità: copia per un altro utente", q: "Un'altra persona pubblica la propria copia dal file HTML con un prompt breve?", build: buildT11 },
+  { id: "T12", title: "Lettura di un file Word (.docx)", q: "Da un .docx escono intestazioni, commenti, equazioni, revisioni e conteggio parole?", build: buildT12 },
+  { id: "T13", title: "Cartella locale sul computer", q: "Dall'app installata si legge una cartella del PC e si apre un .docx senza Drive?", build: buildT13 }
+];
+const ui = {};
+
+function renderTests() {
+  const host = $("tests");
+  for (const t of TESTS) {
+    const pill = el("span", { class: "pill", text: STATUS_LABEL.idle });
+    const when = el("small", { text: t.q });
+    const out = el("div", { class: "out", role: "log", "aria-live": "polite" });
+    out.append(el("span", { class: "l-dim", text: "Nessuna esecuzione in questa sessione." }));
+    const notes = el("textarea", { id: t.id + "-notes", placeholder: "Note tue su questa prova (si salvano quando esci dal campo)" });
+    notes.addEventListener("change", () => saveResult(t.id, { notes: notes.value.slice(0, 2000) }));
+    const body = el("div", { class: "body" });
+    const det = el("details", { class: "test", id: t.id + "-box" },
+      el("summary", null, el("span", { class: "code", text: t.id }), el("span", { class: "ttl" }, el("strong", { text: t.title }), when), pill),
+      body);
+    ui[t.id] = { pill, out, body, notes, det, when, fresh: true };
+    t.build(body, t);
+    body.append(out, el("label", { class: "f", for: t.id + "-notes" }, "Note", notes));
+    host.append(det);
+  }
+  ui.T01.det.open = true;
+}
+function renderStatus(id) {
+  const r = S.results[id] || {}, u = ui[id];
+  if (!u) return;
+  const st = r.status || "idle";
+  u.pill.className = "pill " + st;
+  u.pill.textContent = STATUS_LABEL[st] || st;
+  if (r.summary) u.when.textContent = r.summary + (r.at ? " · " + new Date(r.at).toLocaleString("it-IT") : "");
+  if (document.activeElement !== u.notes && typeof r.notes === "string") u.notes.value = r.notes;
+  renderSummary();
+}
+function renderSummary() {
+  const c = { pass: 0, partial: 0, fail: 0, idle: 0 };
+  for (const t of TESTS) { const s = (S.results[t.id] || {}).status; if (s in c) c[s]++; else c.idle++; }
+  $("cPass").textContent = c.pass; $("cPart").textContent = c.partial; $("cFail").textContent = c.fail; $("cIdle").textContent = c.idle;
+}
+function log(id, text, kind) {
+  const u = ui[id];
+  if (u.fresh) { u.out.textContent = ""; u.fresh = false; }
+  const line = el("div", { class: kind ? "l-" + kind : null, text });
+  u.out.append(line);
+  u.out.scrollTop = u.out.scrollHeight;
+}
+function clearLog(id) { ui[id].out.textContent = ""; ui[id].fresh = false; }
+function runner(id, fn) {
+  return async (ev) => {
+    const btn = ev && ev.currentTarget;
+    if (btn) btn.disabled = true;
+    clearLog(id);
+    ui[id].pill.className = "pill running"; ui[id].pill.textContent = STATUS_LABEL.running;
+    const t0 = performance.now();
+    try { await fn(); }
+    catch (e) {
+      if (e && e.code === "config") log(id, e.message, "warn");
+      else {
+        log(id, "Errore: " + explain(e), "err");
+        await saveResult(id, { status: "fail", summary: short(explain(e), 140), ms: Math.round(performance.now() - t0) });
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+      renderStatus(id);
+    }
+  };
+}
+function needFolder(id) {
+  if (!S.cfg.folderId) throw { code: "config", message: "Prima scegli la cartella di test in alto." };
+}
+function needCap(id, name) {
+  if (!S[name]) { throw { code: "not_granted", message: "La funzione «" + name + "» non è disponibile in questa vista." }; }
+}
+
+/* ---------- elenco file della cartella ---------- */
+async function listFolder(id) {
+  needFolder(id);
+  const r = await drive("search_files", { query: "'" + S.cfg.folderId + "' in ancestors and trashed = false", pageSize: 50, excludeContentSnippets: true });
+  const files = (r.payload && r.payload.files) || [];
+  S.files = files;
+  log(id, "File nella cartella: " + files.length, "dim");
+  return files;
+}
+const isDoc = f => f.mimeType === "application/vnd.google-apps.document";
+const isPdf = f => f.mimeType === "application/pdf";
+
+/* ================= T1 ================= */
+function buildT1(body) {
+  body.append(el("p", { class: "q note", text: "Scrive un contatore nell'area condivisa e nella tua area privata, poi lo rilegge. Rieseguila dopo aver chiuso e riaperto l'app: il contatore deve crescere." }),
+    el("div", { class: "row" }, el("button", { class: "primary", onclick: runner("T01", runT1), text: "Esegui la prova" })));
+}
+async function runT1() {
+  const id = "T01";
+  needCap(id, "db");
+  const t0 = performance.now();
+  const shared = S.db.doc("probe/shared");
+  const prev = await shared.get();
+  const prevData = prev.exists ? prev.data() : null;
+  const n = (prevData && prevData.n || 0) + 1;
+  await shared.set({ n, at: nowIso() });
+  const back = (await shared.get()).data();
+  log(id, prevData ? "Esecuzione precedente: n=" + prevData.n + " il " + new Date(prevData.at).toLocaleString("it-IT") : "Prima esecuzione: nessun dato precedente.", prevData ? "ok" : "dim");
+  log(id, "Area condivisa: scritto n=" + n + ", riletto n=" + (back && back.n), back && back.n === n ? "ok" : "err");
+  let privOk = null;
+  if (S.uid) {
+    const priv = S.db.doc("data/users/" + S.uid + "/spike");
+    const p0 = await priv.get();
+    const pn = ((p0.exists && p0.data().n) || 0) + 1;
+    await priv.set({ n: pn, at: nowIso() });
+    const pb = (await priv.get()).data();
+    privOk = !!pb && pb.n === pn;
+    log(id, "Area privata: scritto n=" + pn + ", riletto n=" + (pb && pb.n), privOk ? "ok" : "err");
+  } else log(id, "Area privata non disponibile: identità utente assente in questa vista.", "warn");
+  const ms = Math.round(performance.now() - t0);
+  const ok = back && back.n === n && privOk !== false;
+  const status = ok ? (prevData ? "pass" : "partial") : "fail";
+  log(id, status === "partial" ? "Scrittura e lettura riuscite. Chiudi e riapri l'app, poi riesegui per confermare la persistenza." : status === "pass" ? "Persistenza confermata tra sessioni." : "Lettura diversa dalla scrittura.", status === "fail" ? "err" : "ok");
+  await saveResult(id, { status, summary: "n=" + n + (prevData ? ", dato precedente trovato" : ", prima esecuzione") + ", " + fmtMs(ms), ms, details: { n, previousAt: prevData && prevData.at, privateArea: privOk } });
+}
+
+/* ================= T2 ================= */
+function buildT2(body) {
+  const sel = el("select", { id: "t2doc" }, el("option", { value: "", text: "— prima premi «Elenca i Doc» —" }));
+  ui.t2sel = sel;
+  body.append(el("div", { class: "row" },
+    el("button", { onclick: runner("T02", async () => { const f = await listFolder("T02"); fillSelect(sel, f.filter(isDoc)); log("T02", "Google Doc trovati: " + f.filter(isDoc).length, "ok"); }), text: "Elenca i Doc" }),
+    el("label", { class: "f", for: "t2doc" }, "Documento da leggere", sel),
+    el("button", { class: "primary", onclick: runner("T02", runT2), text: "Leggi il documento" })));
+  ui.t2table = el("div", { class: "tbl" });
+  body.append(ui.t2table);
+}
+function fillSelect(sel, files) {
+  sel.textContent = "";
+  if (!files.length) sel.append(el("option", { value: "", text: "Nessun file adatto nella cartella" }));
+  for (const f of files) sel.append(el("option", { value: f.id, text: f.title || f.id }));
+}
+async function runT2() {
+  const id = "T02";
+  needFolder(id);
+  if (!S.files.length) { const f = await listFolder(id); fillSelect(ui.t2sel, f.filter(isDoc)); }
+  const fileId = ui.t2sel.value || (S.files.find(isDoc) || {}).id;
+  if (!fileId) throw { code: "config", message: "Nessun Google Doc nella cartella di test." };
+  const t0 = performance.now();
+  const r1 = await drive("read_file_content", { fileId, includeComments: true });
+  const text = resultText(r1);
+  log(id, "read_file_content → campi: " + payloadKeys(r1) + "; " + text.length + " caratteri, " + countWords(text) + " parole.", text ? "ok" : "err");
+  const commentHits = (text.match(/comment/gi) || []).length;
+  log(id, "Riferimenti a commenti nel testo: " + commentHits + (commentHits ? "" : " (nessuno: il Doc ha commenti?)"), commentHits ? "ok" : "warn");
+  if (commentHits) { const i = text.search(/comment/i); log(id, "Estratto: " + short(text.slice(Math.max(0, i - 60), i + 240).replace(/\s+/g, " "), 300), "dim"); }
+
+  let md = "", mdOk = false;
+  try {
+    const r2 = await drive("download_file_content", { fileId, exportMimeType: "text/markdown" });
+    const b64 = resultBase64(r2);
+    md = b64 ? new TextDecoder().decode(b64ToBytes(b64)) : resultText(r2);
+    mdOk = /^#{1,6}\s/m.test(md);
+    log(id, "Export Markdown: " + md.length + " caratteri; intestazioni '#' " + (mdOk ? "presenti" : "assenti"), mdOk ? "ok" : "warn");
+  } catch (e) { log(id, "Export Markdown non riuscito: " + explain(e), "warn"); }
+
+  let htmlHeads = 0;
+  if (!mdOk) {
+    try {
+      const r3 = await drive("download_file_content", { fileId, exportMimeType: "text/html" });
+      const b64 = resultBase64(r3);
+      const html = b64 ? new TextDecoder().decode(b64ToBytes(b64)) : resultText(r3);
+      htmlHeads = (html.match(/<h[1-3][\s>]/gi) || []).length;
+      log(id, "Export HTML: " + htmlHeads + " intestazioni h1–h3", htmlHeads ? "ok" : "warn");
+    } catch (e) { log(id, "Export HTML non riuscito: " + explain(e), "warn"); }
+  }
+
+  const sections = mdOk ? sectionsFromMarkdown(md) : [];
+  renderSections(ui.t2table, sections);
+  S.docText = text; S.docMd = md; S.docFileId = fileId;
+  const ms = Math.round(performance.now() - t0);
+  const status = text && (mdOk || htmlHeads) ? "pass" : text ? "partial" : "fail";
+  await saveResult(id, { status, summary: sections.length + " sezioni, " + countWords(text) + " parole, commenti " + (commentHits ? "rilevati" : "non rilevati") + ", " + fmtMs(ms), ms,
+    details: { chars: text.length, words: countWords(text), markdownHeadings: mdOk, htmlHeadings: htmlHeads, commentRefs: commentHits, payloadKeys: payloadKeys(r1), sections: sections.slice(0, 40).map(s => ({ level: s.level, title: short(s.title, 80), words: s.words })) } });
+}
+function sectionsFromMarkdown(md) {
+  const out = []; let cur = { level: 0, title: "(prima della prima intestazione)", words: 0 };
+  for (const line of md.split(/\r?\n/)) {
+    const m = line.match(/^(#{1,6})\s+(.*)$/);
+    if (m) { if (cur.words || cur.level) out.push(cur); cur = { level: m[1].length, title: m[2].replace(/[*_`]/g, "").trim(), words: 0 }; }
+    else cur.words += countWords(line.replace(/[#*_`>\[\]()|-]/g, " "));
+  }
+  if (cur.words || cur.level) out.push(cur);
+  return out;
+}
+function renderSections(host, sections) {
+  host.textContent = "";
+  if (!sections.length) return;
+  const tb = el("tbody");
+  for (const s of sections) tb.append(el("tr", null, el("td", { class: "mono", text: s.level ? "H" + s.level : "—" }), el("td", { text: " ".repeat(Math.max(0, s.level - 1)) + s.title }), el("td", { class: "n", text: s.words })));
+  host.append(el("table", null, el("thead", null, el("tr", null, el("th", { text: "Livello" }), el("th", { text: "Sezione" }), el("th", { text: "Parole" }))), tb));
+}
+
+/* ================= T3 ================= */
+function buildT3(body) {
+  body.append(el("p", { class: "q note", text: "Prima esecuzione: salva l'impronta di ogni paragrafo. Poi modifica il Doc (aggiungi una frase, cancellane un'altra) e riesegui: deve dirti quali paragrafi sono cambiati." }),
+    el("div", { class: "row" }, el("button", { class: "primary", onclick: runner("T03", runT3), text: "Confronta con l'ultima versione" })));
+}
+function paragraphsOf(md) { return md.split(/\n\s*\n/).map(p => p.replace(/\s+/g, " ").trim()).filter(p => p.length > 0); }
+async function runT3() {
+  const id = "T03";
+  needCap(id, "db"); needFolder(id);
+  const fileId = S.docFileId || (ui.t2sel && ui.t2sel.value) || ((S.files.find(isDoc) || {}).id);
+  if (!fileId) throw { code: "config", message: "Esegui prima T02 per scegliere il documento." };
+  const t0 = performance.now();
+  const meta = await drive("get_file_metadata", { fileId, excludeContentSnippets: true });
+  const modifiedTime = meta.payload && meta.payload.modifiedTime;
+  const snapRef = S.db.doc("snapshots/" + fileId.replace(/[^A-Za-z0-9_\-]/g, "_"));
+  const snap = await snapRef.get();
+  const prev = snap.exists ? snap.data() : null;
+  log(id, "Ultima modifica su Drive: " + (modifiedTime ? new Date(modifiedTime).toLocaleString("it-IT") : "non disponibile"), "dim");
+  if (prev && prev.modifiedTime === modifiedTime) {
+    log(id, "Data di modifica invariata: nessuna lettura necessaria (risparmio di una chiamata).", "ok");
+    await saveResult(id, { status: (S.results[id] || {}).status === "pass" ? "pass" : "partial", summary: "Documento invariato dall'ultimo confronto", ms: Math.round(performance.now() - t0) });
+    return;
+  }
+  const r = await drive("download_file_content", { fileId, exportMimeType: "text/markdown" });
+  const b64 = resultBase64(r);
+  const md = b64 ? new TextDecoder().decode(b64ToBytes(b64)) : resultText(r);
+  const paras = paragraphsOf(md);
+  const hashes = paras.map(p => cyrb53(p));
+  if (!prev) {
+    await snapRef.set({ hashes, modifiedTime: modifiedTime || null, at: nowIso() });
+    log(id, "Impronte salvate: " + hashes.length + " paragrafi. Ora modifica il Doc e riesegui.", "ok");
+    await saveResult(id, { status: "partial", summary: "Impronte salvate (" + hashes.length + " paragrafi): modifica il Doc e riesegui", ms: Math.round(performance.now() - t0), details: { paragraphs: hashes.length } });
+    return;
+  }
+  const before = new Set(prev.hashes || []), after = new Set(hashes);
+  const added = paras.filter((p, i) => !before.has(hashes[i]));
+  const removed = (prev.hashes || []).filter(h => !after.has(h)).length;
+  const same = hashes.filter(h => before.has(h)).length;
+  log(id, "Paragrafi: " + hashes.length + " ora, " + (prev.hashes || []).length + " prima.", "dim");
+  log(id, "Invariati " + same + " · nuovi o modificati " + added.length + " · rimossi o modificati " + removed, added.length || removed ? "ok" : "warn");
+  for (const p of added.slice(0, 5)) log(id, "  + " + short(p, 160), "dim");
+  log(id, "Solo i paragrafi nuovi o modificati andrebbero ripassati a Claude per la revisione.", "dim");
+  await snapRef.set({ hashes, modifiedTime: modifiedTime || null, at: nowIso() });
+  const status = added.length || removed ? "pass" : "partial";
+  await saveResult(id, { status, summary: added.length + " nuovi/modificati, " + removed + " rimossi, " + same + " invariati", ms: Math.round(performance.now() - t0), details: { now: hashes.length, before: (prev.hashes || []).length, added: added.length, removed, same } });
+}
+
+/* ================= T4 ================= */
+function buildT4(body) {
+  body.append(el("p", { class: "q note", text: "Legge fino a 3 PDF della cartella in due modi: testo dal connettore Drive, e file scaricato e letto con pdf.js (caricato dal CDN, non incluso nella pagina)." }),
+    el("div", { class: "row" }, el("button", { class: "primary", onclick: runner("T04", runT4), text: "Analizza i PDF" })));
+  ui.t4table = el("div", { class: "tbl" });
+  body.append(ui.t4table);
+}
+function pdfSignals(text) {
+  const formula = (text.match(/[∑∫√≤≥±×÷∆ΔαβγδεηθλμνπρστφχψωΩ∂∞≈≠⋅·²³⁻¹]/g) || []).length;
+  const tableLines = text.split(/\n/).filter(l => (l.match(/(\s{2,}|\t)\S/g) || []).length >= 3 || (l.match(/\d[\d.,]*\s+/g) || []).length >= 4).length;
+  const pageMarks = (text.match(/\f/g) || []).length + (text.match(/(^|\n)\s*(page|pagina|pag\.)\s*\d+/gi) || []).length + (text.match(/---\s*page/gi) || []).length;
+  return { formula, tableLines, pageMarks };
+}
+async function runT4() {
+  const id = "T04";
+  const files = S.files.length ? S.files : await listFolder(id);
+  const pdfs = files.filter(isPdf).slice(0, 3);
+  if (!pdfs.length) throw { code: "config", message: "Nessun PDF nella cartella di test." };
+  const rows = [];
+  let pdfjsOk = 0, connOk = 0, pageAware = 0;
+  for (const f of pdfs) {
+    log(id, "— " + (f.title || f.id), "dim");
+    const row = { title: f.title || f.id, connChars: 0, pageMarks: 0, formula: 0, tableLines: 0, pdfjsPages: null, pdfjsChars: 0, msConn: 0, msPdfjs: 0 };
+    const entry = S.pdf[f.id] = S.pdf[f.id] || { title: f.title, id: f.id };
+    let t0 = performance.now();
+    try {
+      const r = await drive("read_file_content", { fileId: f.id });
+      const text = resultText(r);
+      entry.connector = text;
+      Object.assign(row, { connChars: text.length }, pdfSignals(text));
+      row.msConn = Math.round(performance.now() - t0);
+      connOk++;
+      if (row.pageMarks) pageAware++;
+      log(id, "Connettore: " + text.length + " caratteri in " + fmtMs(row.msConn) + "; segni di pagina " + row.pageMarks + "; simboli matematici " + row.formula + "; righe tabellari " + row.tableLines, "ok");
+    } catch (e) { log(id, "Connettore: " + explain(e), "err"); }
+    t0 = performance.now();
+    try {
+      const r = await drive("download_file_content", { fileId: f.id });
+      const b64 = resultBase64(r);
+      if (!b64) throw new Error("download_file_content non ha restituito dati base64 (campi: " + payloadKeys(r) + ")");
+      const bytes = b64ToBytes(b64);
+      const lib = await ensurePdfjs();
+      const doc = await lib.getDocument({ data: bytes, isEvalSupported: false, disableFontFace: true }).promise;
+      const pages = [];
+      for (let p = 1; p <= doc.numPages; p++) {
+        const page = await doc.getPage(p);
+        const tc = await page.getTextContent();
+        pages.push(tc.items.map(it => (it.str || "") + (it.hasEOL ? "\n" : " ")).join(""));
+      }
+      entry.pages = pages;
+      row.pdfjsPages = doc.numPages; row.pdfjsChars = pages.join("").length;
+      row.msPdfjs = Math.round(performance.now() - t0);
+      pdfjsOk++;
+      log(id, "pdf.js: " + doc.numPages + " pagine, " + row.pdfjsChars + " caratteri in " + fmtMs(row.msPdfjs) + " (" + Math.round(bytes.length / 1024) + " KB)", "ok");
+    } catch (e) { log(id, "pdf.js: " + explain(e), "err"); }
+    rows.push(row);
+  }
+  refreshPdfSelect();
+  const tb = el("tbody");
+  for (const r of rows) tb.append(el("tr", null, el("td", { text: short(r.title, 48) }), el("td", { class: "n", text: r.connChars }), el("td", { class: "n", text: r.pageMarks }), el("td", { class: "n", text: r.formula }), el("td", { class: "n", text: r.tableLines }), el("td", { class: "n", text: r.pdfjsPages ?? "—" }), el("td", { class: "n", text: r.pdfjsChars || "—" })));
+  ui.t4table.textContent = "";
+  ui.t4table.append(el("table", null, el("thead", null, el("tr", null, ...["PDF", "Car. connettore", "Segni pagina", "Simboli mat.", "Righe tab.", "Pagine pdf.js", "Car. pdf.js"].map(h => el("th", { text: h })))), tb));
+  const status = pdfjsOk === pdfs.length ? "pass" : (connOk || pdfjsOk) ? "partial" : "fail";
+  await saveResult(id, { status, summary: pdfs.length + " PDF: connettore " + connOk + "/" + pdfs.length + " (pagine riconoscibili in " + pageAware + "), pdf.js " + pdfjsOk + "/" + pdfs.length, details: { rows: rows.map(r => Object.assign({}, r, { title: short(r.title, 60) })) } });
+}
+
+/* ================= T5 ================= */
+function buildT5(body) {
+  const sel = el("select", { id: "t5pdf" }, el("option", { value: "", text: "— esegui prima T04 —" }));
+  const tier = el("select", { id: "t5tier" }, el("option", { value: "quick", text: "Veloce (quick)" }), el("option", { value: "default", text: "Standard (default)", selected: true }), el("option", { value: "complex", text: "Approfondito (complex)" }));
+  ui.t5sel = sel; ui.t5tier = tier;
+  body.append(el("div", { class: "row" },
+    el("label", { class: "f", for: "t5pdf" }, "PDF", sel),
+    el("label", { class: "f", for: "t5tier" }, "Livello del modello", tier),
+    el("button", { class: "primary", onclick: runner("T05", runT5), text: "Crea la scheda" })));
+  ui.t5card = el("div", { class: "tbl" });
+  body.append(ui.t5card);
+}
+function refreshPdfSelect() {
+  const sel = ui.t5sel; if (!sel) return;
+  sel.textContent = "";
+  const list = Object.values(S.pdf).filter(p => p.pages || p.connector);
+  if (!list.length) sel.append(el("option", { value: "", text: "— esegui prima T04 —" }));
+  for (const p of list) sel.append(el("option", { value: p.id, text: short(p.title || p.id, 60) + (p.pages ? " · " + p.pages.length + " pagine" : " · solo connettore") }));
+}
+const norm = s => String(s).toLowerCase().replace(/ﬁ/g, "fi").replace(/ﬂ/g, "fl").replace(/-\s*\n\s*/g, "").replace(/[‐‑‒–—]/g, "-").replace(/[“”«»„"]/g, '"').replace(/[‘’`´]/g, "'").replace(/\s+/g, " ").trim();
+function locateQuote(q, entry) {
+  const nq = norm(q);
+  if (!nq) return { found: false };
+  if (entry.pages) {
+    for (let i = 0; i < entry.pages.length; i++) if (norm(entry.pages[i]).includes(nq)) return { found: true, page: i + 1, exact: true };
+    const all = norm(entry.pages.join(" "));
+    if (all.includes(nq)) return { found: true, page: null, exact: true };
+  } else if (entry.connector && norm(entry.connector).includes(nq)) return { found: true, page: null, exact: true };
+  const words = nq.split(" "); if (words.length < 6) return { found: false };
+  const src = norm(entry.pages ? entry.pages.join(" ") : entry.connector || "");
+  let hit = 0, tot = 0;
+  for (let i = 0; i + 5 < words.length; i++) { tot++; if (src.includes(words.slice(i, i + 6).join(" "))) hit++; }
+  return { found: tot && hit / tot >= 0.8, page: null, exact: false, ratio: tot ? hit / tot : 0 };
+}
+async function runT5() {
+  const id = "T05";
+  needCap(id, "sample");
+  const entry = S.pdf[ui.t5sel.value];
+  if (!entry) throw { code: "config", message: "Esegui prima T04 e scegli un PDF." };
+  const source = entry.pages ? entry.pages.map((p, i) => "[[p. " + (i + 1) + "]]\n" + p).join("\n") : entry.connector;
+  const text = source.slice(0, 90000);
+  if (source.length > text.length) log(id, "Testo troncato a 90.000 caratteri su " + source.length + ".", "warn");
+  const prompt = [
+    "Sei un assistente di ricerca. Ti do il testo di una pubblicazione estratto da un PDF." + (entry.pages ? " I marcatori [[p. N]] indicano l'inizio della pagina N." : " Il testo non contiene i numeri di pagina."),
+    "Compila una scheda della fonte usando SOLO informazioni presenti nel testo. Se un'informazione non c'è, usa null o una lista vuota. Non dedurre DOI, autori o anni che non compaiono nel testo.",
+    "Le citazioni devono essere copiate parola per parola dal testo (massimo 40 parole ciascuna), con la pagina in cui si trovano" + (entry.pages ? "." : " (null se non deducibile)."),
+    "Scrivi sintesi e campi descrittivi in italiano; le citazioni restano nella lingua originale. Fornisci da 3 a 6 citazioni.",
+    'Rispondi solo con un oggetto JSON di questa forma: {"titolo": string|null, "autori": [string], "anno": number|null, "rivista_o_ente": string|null, "doi": string|null, "tipologia": string|null, "sintesi": string, "obiettivo": string|null, "metodologia": string|null, "risultati": [{"testo": string, "quantitativo": boolean, "pagina": number|null}], "ipotesi": [string], "limitazioni": [string], "parole_chiave": [string], "citazioni": [{"testo_letterale": string, "pagina": number|null}]}',
+    "", "TESTO:", text
+  ].join("\n");
+  const tier = ui.t5tier.value;
+  log(id, "Richiesta a Claude (" + tier + "), " + prompt.length + " caratteri. Al primo uso compare la richiesta di consenso.", "dim");
+  const t0 = performance.now();
+  const card = await S.sample.json(prompt, { modelTier: tier, cache: false });
+  const ms = Math.round(performance.now() - t0);
+  log(id, "Risposta in " + fmtMs(ms), "ok");
+  const cits = Array.isArray(card.citazioni) ? card.citazioni : [];
+  let verified = 0, pageOk = 0, pageChecked = 0;
+  const checks = cits.map(c => {
+    const loc = locateQuote(c.testo_letterale || "", entry);
+    if (loc.found) verified++;
+    if (loc.found && loc.page && c.pagina != null) { pageChecked++; if (Number(c.pagina) === loc.page) pageOk++; }
+    return { quote: short(c.testo_letterale, 140), claimedPage: c.pagina ?? null, foundPage: loc.page ?? null, found: !!loc.found, exact: !!loc.exact };
+  });
+  const doiInText = card.doi ? norm(source).includes(norm(card.doi)) : null;
+  for (const c of checks) log(id, (c.found ? (c.exact ? "✓ letterale" : "≈ quasi letterale") : "✗ non trovata") + (c.claimedPage != null ? " · p. dichiarata " + c.claimedPage : "") + (c.foundPage ? " · p. reale " + c.foundPage : "") + " — " + c.quote, c.found ? "ok" : "err");
+  if (card.doi) log(id, "DOI " + card.doi + (doiInText ? " presente nel testo" : " NON presente nel testo"), doiInText ? "ok" : "err");
+  renderCard(card);
+  const ratio = cits.length ? verified / cits.length : 0;
+  const status = !cits.length ? "partial" : ratio >= 0.8 && doiInText !== false ? "pass" : ratio >= 0.5 ? "partial" : "fail";
+  if (S.db) {
+    try { await saveDoc("cards/" + entry.id.replace(/[^A-Za-z0-9_\-]/g, "_"), { fileId: entry.id, file: short(entry.title, 120), card, verification: { verified, total: cits.length, pageOk, pageChecked, doiInText }, tier, at: nowIso() }); log(id, "Scheda salvata nel database.", "dim"); }
+    catch (e) { log(id, "Scheda non salvata: " + explain(e), "warn"); }
+  }
+  await saveResult(id, { status, summary: verified + "/" + cits.length + " citazioni verificate, pagine corrette " + pageOk + "/" + pageChecked + ", " + tier + ", " + fmtMs(ms), ms,
+    details: { tier, ms, verified, total: cits.length, pageOk, pageChecked, doiInText, inputChars: prompt.length, checks } });
+}
+function renderCard(c) {
+  const host = ui.t5card; host.textContent = "";
+  const rows = [["Titolo", c.titolo], ["Autori", (c.autori || []).join("; ")], ["Anno", c.anno], ["Rivista / ente", c.rivista_o_ente], ["DOI", c.doi], ["Tipologia", c.tipologia], ["Sintesi", c.sintesi], ["Obiettivo", c.obiettivo], ["Metodologia", c.metodologia],
+    ["Risultati", (c.risultati || []).map(r => "• " + r.testo + (r.pagina ? " (p. " + r.pagina + ")" : "")).join("\n")], ["Limitazioni", (c.limitazioni || []).join("\n")], ["Parole chiave", (c.parole_chiave || []).join(", ")]];
+  const tb = el("tbody");
+  for (const [k, v] of rows) tb.append(el("tr", null, el("th", { text: k, scope: "row" }), el("td", { text: v == null || v === "" ? "—" : String(v), style: "white-space:pre-wrap" })));
+  host.append(el("table", null, tb));
+}
+
+/* ================= T6 ================= */
+function buildT6(body) {
+  const q = el("input", { type: "text", id: "t6q", value: "Quali fonti riportano risultati quantitativi? Per ciascuna indica il dato e la pagina." });
+  ui.t6q = q;
+  ui.t6ans = el("div", { class: "answer", hidden: true });
+  body.append(el("p", { class: "q note", text: "Usa le schede create in T05. Claude non riceve tutte le schede: le chiede tramite tre funzioni della pagina (elenco, lettura, ricerca)." }),
+    el("div", { class: "row" }, el("label", { class: "f", for: "t6q" }, "Domanda", q), el("button", { class: "primary", onclick: runner("T06", runT6), text: "Chiedi" })), ui.t6ans);
+}
+async function loadCards() {
+  if (!S.db) return [];
+  const snap = await S.db.collection("cards").get();
+  S.cards = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  return S.cards;
+}
+async function runT6() {
+  const id = "T06";
+  needCap(id, "sample"); needCap(id, "db");
+  const lim = await S.sample.limits().catch(() => null);
+  if (lim && !lim.tools) throw { code: "tools_unavailable", message: "Questa vista non può eseguire gli strumenti della pagina." };
+  const cards = await loadCards();
+  if (!cards.length) throw { code: "config", message: "Nessuna scheda nel database: esegui prima T05." };
+  const calls = [];
+  const tools = [
+    { name: "elenca_schede", description: "Elenca le fonti della biblioteca: id, titolo, anno, parole chiave. Usalo per primo.", execute: () => { calls.push("elenca_schede"); log(id, "→ elenca_schede()", "dim"); return cards.map(c => ({ id: c.id, titolo: c.card && c.card.titolo, anno: c.card && c.card.anno, parole_chiave: c.card && c.card.parole_chiave })); } },
+    { name: "leggi_scheda", description: "Restituisce la scheda completa di una fonte (sintesi, metodologia, risultati con pagina, limitazioni). Argomento: id.", inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+      execute: (inp) => { const cid = String(inp.id || ""); calls.push("leggi_scheda:" + cid); log(id, "→ leggi_scheda(" + cid + ")", "dim"); const c = cards.find(x => x.id === cid); if (!c) throw new Error("Scheda non trovata: " + cid); return c.card; } },
+    { name: "cerca_nelle_schede", description: "Cerca una parola o frase in tutte le schede e restituisce gli id delle schede che la contengono, con un estratto.", inputSchema: { type: "object", properties: { testo: { type: "string" } }, required: ["testo"] },
+      execute: (inp) => { const q = norm(inp.testo || ""); calls.push("cerca:" + q); log(id, "→ cerca_nelle_schede(" + q + ")", "dim"); return cards.filter(c => norm(JSON.stringify(c.card)).includes(q)).map(c => { const s = JSON.stringify(c.card); const i = norm(s).indexOf(q); return { id: c.id, estratto: s.slice(Math.max(0, i - 80), i + 160) }; }); } }
+  ];
+  const prompt = "Sei l'assistente di ricerca di una tesi. Rispondi alla domanda usando SOLO le schede della biblioteca, che puoi consultare con gli strumenti. Distingui ciò che è scritto nelle schede dalle tue interpretazioni. Se le schede non bastano, dillo. Cita sempre l'id della scheda e la pagina quando c'è. Rispondi in italiano.\n\nDomanda: " + ui.t6q.value;
+  const t0 = performance.now();
+  ui.t6ans.hidden = false; ui.t6ans.textContent = "Sto pensando…";
+  const res = await S.sample(prompt, { tools, onText: ({ text }) => { ui.t6ans.textContent = text; } });
+  const ms = Math.round(performance.now() - t0);
+  ui.t6ans.textContent = res.text;
+  log(id, "Risposta in " + fmtMs(ms) + " con " + calls.length + " chiamate agli strumenti (" + cards.length + " schede disponibili).", calls.length ? "ok" : "warn");
+  await saveResult(id, { status: calls.length ? "pass" : "partial", summary: calls.length + " chiamate agli strumenti, " + fmtMs(ms), ms, details: { calls, cards: cards.length, answerChars: res.text.length, tier: res.modelTierApplied } });
+}
+
+/* ================= T7 ================= */
+function buildT7(body) {
+  const q = el("input", { type: "text", id: "t7q", value: "photovoltaic self-consumption renewable energy community" });
+  const doi = el("input", { type: "text", id: "t7doi", placeholder: "facoltativo: un DOI da verificare, es. 10.1016/…" });
+  ui.t7q = q; ui.t7doi = doi;
+  ui.t7table = el("div", { class: "tbl" });
+  body.append(el("p", { class: "q note", text: "Funziona solo aprendo l'artifact dall'app desktop di Claude: al primo uso l'app chiede il permesso di usare il suo browser. La ricerca va su api.openalex.org e api.crossref.org." }),
+    el("div", { class: "row" }, el("label", { class: "f", for: "t7q" }, "Argomento", q), el("label", { class: "f", for: "t7doi" }, "DOI", doi), el("button", { class: "primary", onclick: runner("T07", runT7), text: "Cerca e verifica" })), ui.t7table);
+}
+async function fetchJsonViaBrowser(url, id) {
+  await browser("navigate", { url });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await browser("get_page_text", { max_chars: 200000 });
+    const t = resultText(r);
+    const i = t.indexOf("{"), j = t.lastIndexOf("}");
+    if (i >= 0 && j > i) { try { return JSON.parse(t.slice(i, j + 1)); } catch { /* pagina non ancora completa */ } }
+    if (attempt === 0) log(id, "Pagina non ancora pronta, riprovo…", "dim");
+    await sleep(1200);
+  }
+  throw new Error("La pagina non conteneva JSON leggibile: " + url);
+}
+const tokens = s => new Set(norm(s).replace(/[^\p{L}\p{N} ]/gu, " ").split(" ").filter(w => w.length > 2));
+function jaccard(a, b) { const A = tokens(a), B = tokens(b); let i = 0; for (const x of A) if (B.has(x)) i++; return A.size + B.size ? i / (A.size + B.size - i) : 0; }
+async function runT7() {
+  const id = "T07";
+  needCap(id, "mcp");
+  const t0 = performance.now();
+  const url = "https://api.openalex.org/works?search=" + encodeURIComponent(ui.t7q.value) + "&per-page=5&select=id,doi,display_name,publication_year,authorships,primary_location,open_access,cited_by_count";
+  let oaOk = false, crOk = false, sim = null, results = [];
+  try {
+    const j = await fetchJsonViaBrowser(url, id);
+    results = (j.results || []).map(w => ({ title: w.display_name, year: w.publication_year, doi: w.doi ? String(w.doi).replace(/^https?:\/\/doi\.org\//i, "") : null, venue: w.primary_location && w.primary_location.source && w.primary_location.source.display_name, oa: w.open_access && w.open_access.is_oa, cites: w.cited_by_count, authors: (w.authorships || []).slice(0, 3).map(a => a.author && a.author.display_name).filter(Boolean) }));
+    oaOk = results.length > 0;
+    log(id, "OpenAlex: " + (j.meta ? j.meta.count : "?") + " risultati totali, mostrati " + results.length + " in " + fmtMs(Math.round(performance.now() - t0)), oaOk ? "ok" : "warn");
+    const tb = el("tbody");
+    for (const r of results) tb.append(el("tr", null, el("td", { text: r.title || "—" }), el("td", { text: r.authors.join(", ") + (r.authors.length === 3 ? " …" : "") }), el("td", { class: "n", text: r.year ?? "—" }), el("td", { class: "mono", text: r.doi || "—" }), el("td", { text: r.oa ? "sì" : "no" })));
+    ui.t7table.textContent = "";
+    ui.t7table.append(el("table", null, el("thead", null, el("tr", null, ...["Titolo", "Autori", "Anno", "DOI", "Open access"].map(h => el("th", { text: h })))), tb));
+  } catch (e) { log(id, "OpenAlex: " + explain(e, BROWSER), "err"); }
+  const doi = (ui.t7doi.value.trim() || (results.find(r => r.doi) || {}).doi || "").replace(/^https?:\/\/doi\.org\//i, "");
+  if (doi) {
+    const t1 = performance.now();
+    try {
+      const j = await fetchJsonViaBrowser("https://api.crossref.org/works/" + encodeURIComponent(doi), id);
+      const m = j.message || {};
+      const title = (m.title || [])[0] || "";
+      const year = m.issued && m.issued["date-parts"] && m.issued["date-parts"][0] && m.issued["date-parts"][0][0];
+      crOk = !!title;
+      log(id, "Crossref " + doi + ": «" + short(title, 120) + "», " + (year || "anno ?") + ", " + ((m["container-title"] || [])[0] || "rivista ?") + " (" + fmtMs(Math.round(performance.now() - t1)) + ")", crOk ? "ok" : "warn");
+      const ref = (results.find(r => r.doi && r.doi.toLowerCase() === doi.toLowerCase()) || {}).title;
+      if (ref) { sim = Math.round(jaccard(ref, title) * 100); log(id, "Corrispondenza del titolo OpenAlex ↔ Crossref: " + sim + "%", sim >= 80 ? "ok" : "warn"); }
+    } catch (e) { log(id, "Crossref: " + explain(e, BROWSER), "err"); }
+  }
+  const ms = Math.round(performance.now() - t0);
+  const status = oaOk && crOk ? "pass" : oaOk || crOk ? "partial" : "fail";
+  await saveResult(id, { status, summary: "OpenAlex " + (oaOk ? "ok" : "no") + ", Crossref " + (crOk ? "ok" : "no") + ", " + fmtMs(ms), ms, details: { openalex: oaOk, crossref: crOk, titleMatch: sim, n: results.length } });
+}
+
+/* ================= T8 ================= */
+function buildT8(body) {
+  const btn = el("button", { class: "warn", text: "Crea 3 elementi di prova su Drive" });
+  let armed = false, timer = null;
+  btn.addEventListener("click", (ev) => {
+    if (!armed) { armed = true; btn.textContent = "Conferma: crea una cartella, un Doc e un file JSON"; btn.className = "primary"; timer = setTimeout(() => { armed = false; btn.textContent = "Crea 3 elementi di prova su Drive"; btn.className = "warn"; }, 6000); return; }
+    clearTimeout(timer); armed = false; btn.textContent = "Crea 3 elementi di prova su Drive"; btn.className = "warn";
+    runner("T08", runT8)(ev);
+  });
+  body.append(el("p", { class: "q note", text: "Dentro la cartella di test crea la sottocartella «Thesis Manager — prova spike», con un Doc di report (convertito da Markdown) e un file di backup JSON. Non tocca nessun altro file." }), el("div", { class: "row" }, btn));
+}
+async function runT8() {
+  const id = "T08";
+  needFolder(id);
+  const t0 = performance.now();
+  const made = [];
+  const link = f => (f && typeof f.viewUrl === "string" && f.viewUrl.startsWith("https://")) ? f.viewUrl : null;
+  const folder = (await drive("create_file", { title: "Thesis Manager — prova spike", contentMimeType: "application/vnd.google-apps.folder", parentId: S.cfg.folderId })).payload;
+  if (!folder || !folder.id) throw new Error("Cartella non creata (risposta: " + short(JSON.stringify(folder), 200) + ")");
+  made.push("cartella"); log(id, "Cartella creata.", "ok");
+  const report = "# Report di prova\n\nCreato da Thesis Manager Spike il " + new Date().toLocaleString("it-IT") + ".\n\n## Esiti finora\n\n" + TESTS.map(t => "- **" + t.id + " " + t.title + "**: " + STATUS_LABEL[(S.results[t.id] || {}).status || "idle"]).join("\n") + "\n";
+  let docOk = false;
+  try {
+    const d = (await drive("create_file", { title: "Report spike " + new Date().toISOString().slice(0, 10), parentId: folder.id, textContent: report, contentMimeType: "text/markdown" })).payload;
+    docOk = !!(d && d.id); made.push("Doc (da Markdown)");
+    log(id, "Doc di report creato da Markdown" + (d && d.mimeType ? " → " + d.mimeType : "") + ".", "ok");
+    const l = link(d); if (l) ui.T08.out.append(el("div", null, el("a", { href: l, target: "_blank", rel: "noopener", text: "Apri il report su Drive" })));
+  } catch (e) {
+    log(id, "Markdown non accettato (" + explain(e) + "), riprovo come testo semplice.", "warn");
+    const d = (await drive("create_file", { title: "Report spike " + new Date().toISOString().slice(0, 10), parentId: folder.id, textContent: report, contentMimeType: "text/plain" })).payload;
+    docOk = !!(d && d.id); made.push("Doc (testo)"); log(id, "Doc di report creato come testo semplice.", "ok");
+  }
+  const backup = JSON.stringify({ app: "Thesis Manager Spike", at: nowIso(), results: S.results }, null, 2);
+  const b = (await drive("create_file", { title: "thesis-manager-backup-prova.json", parentId: folder.id, textContent: backup, contentMimeType: "application/json", disableConversionToGoogleType: true })).payload;
+  if (b && b.id) { made.push("backup JSON"); log(id, "Backup JSON creato (" + backup.length + " caratteri).", "ok"); }
+  const ms = Math.round(performance.now() - t0);
+  await saveResult(id, { status: made.length === 3 ? "pass" : "partial", summary: "Creati: " + made.join(", ") + " · " + fmtMs(ms), ms, details: { made } });
+}
+
+/* ================= T9 ================= */
+function buildT9(body) {
+  ui.t9install = el("span", { class: "mono muted", text: "stato installazione: …" });
+  const instBtn = el("button", { text: "Installa come app" });
+  instBtn.addEventListener("click", async () => {
+    try { const r = await S.desktop.install.request(); log("T09", "Installazione: " + r, r === "installed" ? "ok" : "warn"); recordT9({ install: r }); }
+    catch (e) { log("T09", "Installazione: " + explain(e), "err"); }
+  });
+  ui.t9instBtn = instBtn;
+  const copyBtn = el("button", { text: "Prova il pulsante Copia" });
+  const copyTarget = el("pre", { class: "prompt", text: "Testo di prova per gli appunti — Thesis Manager" });
+  copyBtn.addEventListener("click", () => {
+    navigator.clipboard.writeText(copyTarget.textContent).then(
+      () => { log("T09", "Copia negli appunti riuscita. Incolla in un altro programma per controllare.", "ok"); recordT9({ clipboard: "ok" }); },
+      (e) => { const r = document.createRange(); r.selectNodeContents(copyTarget); const s = getSelection(); s.removeAllRanges(); s.addRange(r); log("T09", "Copia bloccata (" + (e && e.name || "errore") + "): testo selezionato, usa Ctrl+C.", "warn"); recordT9({ clipboard: "blocked" }); });
+  });
+  const dlBtn = el("button", { text: "Scarica BibTeX delle schede" });
+  dlBtn.addEventListener("click", async () => {
+    if (!S.downloads) { log("T09", "Download non disponibile in questa vista.", "err"); recordT9({ download: "unavailable" }); return; }
+    const cards = await loadCards().catch(() => []);
+    const bib = toBibtex(cards);
+    try { const r = await S.downloads.save({ filename: "thesis-manager-fonti.bib", data: bib }); log("T09", "Download: " + r.status + " (" + (cards.length ? cards.length + " schede" : "voce di esempio, nessuna scheda ancora") + ")", "ok"); recordT9({ download: r.status }); }
+    catch (e) { log("T09", "Download: " + explain(e), e.code === "cancelled" ? "warn" : "err"); recordT9({ download: e.code || "error" }); }
+  });
+  body.append(el("div", { class: "row" }, ui.t9install, instBtn), el("div", { class: "row" }, copyBtn, dlBtn), copyTarget);
+}
+function bibEsc(s) { return String(s ?? "").replace(/[{}\\]/g, ""); }
+function toBibtex(cards) {
+  if (!cards.length) return "% Voce di esempio: nessuna scheda nel database\n@misc{esempio2026,\n  title = {Voce di esempio generata da Thesis Manager Spike},\n  year = {2026}\n}\n";
+  return cards.map((c, i) => {
+    const k = c.card || {};
+    const first = ((k.autori || [])[0] || "anon").split(/[ ,]/).filter(Boolean).pop() || "anon";
+    const key = (first + (k.anno || "") + (i ? "_" + i : "")).replace(/[^A-Za-z0-9_]/g, "");
+    return "@article{" + key + ",\n  title = {" + bibEsc(k.titolo) + "},\n  author = {" + (k.autori || []).map(bibEsc).join(" and ") + "},\n  year = {" + bibEsc(k.anno) + "},\n  journal = {" + bibEsc(k.rivista_o_ente) + "}" + (k.doi ? ",\n  doi = {" + bibEsc(k.doi) + "}" : "") + "\n}";
+  }).join("\n\n") + "\n";
+}
+async function recordT9(patch) {
+  const d = Object.assign({}, (S.results.T09 || {}).details || {}, patch);
+  const okCount = ["installed"].includes(d.install) + (d.clipboard === "ok") + ["saved", "delivered"].includes(d.download);
+  const status = okCount >= 3 ? "pass" : okCount >= 1 ? "partial" : "fail";
+  await saveResult("T09", { status, summary: "installazione: " + (d.install || "–") + ", copia: " + (d.clipboard || "–") + ", download: " + (d.download || "–"), details: d });
+}
+
+/* ================= T10 ================= */
+function buildT10(body) {
+  body.append(el("p", { class: "q note", text: "Apri questo stesso artifact dall'app Claude sul telefono, scorri fino a qui e premi il pulsante. Registra quali funzioni sono disponibili su quel dispositivo." }),
+    el("div", { class: "row" }, el("button", { class: "primary", onclick: runner("T10", runT10), text: "Registra questo dispositivo" })));
+}
+async function runT10() {
+  const id = "T10";
+  const mobile = (navigator.userAgentData && navigator.userAgentData.mobile) ?? /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  const env = {}; for (const k of ["db", "user", "mcp", "sample", "desktop", "downloads"]) env[k] = !!S[k];
+  env.desktopFs = !!(S.desktop && S.desktop.fs);
+  const devices = (((S.results[id] || {}).details || {}).devices || []).slice(-4);
+  devices.push({ mobile, env, at: nowIso() });
+  log(id, (mobile ? "Telefono/tablet" : "Computer") + ": " + Object.entries(env).map(([k, v]) => k + (v ? " ✓" : " ✗")).join("  "), "ok");
+  const phone = devices.filter(d => d.mobile).pop();
+  let status = "partial", summary = "Registrato un computer: ripeti dal telefono";
+  if (phone) { const e = phone.env; status = e.db && e.mcp && e.sample ? "pass" : e.db ? "partial" : "fail"; summary = "Telefono: database " + (e.db ? "sì" : "no") + ", connettori " + (e.mcp ? "sì" : "no") + ", Claude " + (e.sample ? "sì" : "no"); }
+  await saveResult(id, { status, summary, details: { devices } });
+}
+
+/* ================= T11 ================= */
+const INSTALL_PROMPT = "Pubblica il file allegato thesis-manager.html come nuovo artifact, usando esattamente le capability indicate nel suo manifest.";
+function buildT11(body) {
+  const st = el("select", { id: "t11st" }, el("option", { value: "", text: "— esito —" }), el("option", { value: "pass", text: "Riuscita" }), el("option", { value: "partial", text: "Con riserva" }), el("option", { value: "fail", text: "Fallita" }));
+  st.addEventListener("change", () => { if (st.value) saveResult("T11", { status: st.value, summary: "Esito registrato a mano: " + STATUS_LABEL[st.value] }); });
+  body.append(el("p", { class: "q note", text: "Questa prova si fa più avanti, con il file dell'app vera. Da un secondo account (o dalla chat di claude.ai), si allega il file e si incolla questo prompt; poi si registra qui l'esito e, nelle note, cosa è stato chiesto e cosa non ha funzionato." }),
+    el("pre", { class: "prompt", text: INSTALL_PROMPT }),
+    el("div", { class: "row" }, el("label", { class: "f", for: "t11st" }, "Esito", st)));
+}
+
+/* ================= T12 / T13: lettore .docx ================= */
+function wAttr(n, name) { return n.getAttributeNS(W_NS, name) ?? n.getAttribute("w:" + name); }
+function wChild(n, local) { for (const c of n.children) if (c.namespaceURI === W_NS && c.localName === local) return c; return null; }
+function wText(n) { return Array.from(n.getElementsByTagNameNS(W_NS, "t")).map(t => t.textContent).join(""); }
+async function parseDocx(buf) {
+  if (!window.JSZip) throw new Error("Libreria ZIP non caricata dal CDN");
+  const zip = await JSZip.loadAsync(buf);
+  const rd = async p => { const f = zip.file(p); return f ? f.async("string") : null; };
+  const xml = s => s ? new DOMParser().parseFromString(s, "application/xml") : null;
+  const doc = xml(await rd("word/document.xml"));
+  if (!doc) throw new Error("word/document.xml mancante: il file non sembra un .docx");
+  const styles = xml(await rd("word/styles.xml"));
+  const info = {};
+  if (styles) for (const st of styles.getElementsByTagNameNS(W_NS, "style")) {
+    const sid = wAttr(st, "styleId"); if (!sid) continue;
+    const nm = wChild(st, "name"), based = wChild(st, "basedOn"), ppr = wChild(st, "pPr"), ol = ppr && wChild(ppr, "outlineLvl");
+    info[sid] = { name: nm ? wAttr(nm, "val") : sid, basedOn: based ? wAttr(based, "val") : null, ol: ol ? Number(wAttr(ol, "val")) : null };
+  }
+  const levelOf = (sid, d = 0) => {
+    const s = info[sid]; if (!s || d > 6) { const m = String(sid || "").match(/^(heading|titolo)\s*(\d)$/i); return m ? Number(m[2]) - 1 : null; }
+    if (s.ol != null && s.ol < 9) return s.ol;
+    const m = String(s.name).match(/^(heading|titolo)\s*(\d)$/i) || String(sid).match(/^(heading|titolo)\s*(\d)$/i);
+    if (m) return Number(m[2]) - 1;
+    return s.basedOn ? levelOf(s.basedOn, d + 1) : null;
+  };
+  const body = doc.getElementsByTagNameNS(W_NS, "body")[0];
+  const sections = []; let cur = { level: 0, title: "(prima della prima intestazione)", words: 0 }; let total = 0;
+  for (const p of body.getElementsByTagNameNS(W_NS, "p")) {
+    const ppr = wChild(p, "pPr");
+    let lvl = null;
+    if (ppr) { const dol = wChild(ppr, "outlineLvl"); const ps = wChild(ppr, "pStyle"); if (dol) lvl = Number(wAttr(dol, "val")); else if (ps) lvl = levelOf(wAttr(ps, "val")); }
+    const text = wText(p);
+    const words = countWords(text);
+    total += words;
+    if (lvl != null && lvl <= 2 && text.trim()) { if (cur.words || cur.level) sections.push(cur); cur = { level: lvl + 1, title: text.trim(), words: 0 }; }
+    else cur.words += words;
+  }
+  if (cur.words || cur.level) sections.push(cur);
+  const maths = doc.getElementsByTagNameNS(M_NS, "oMath");
+  const firstEq = maths.length ? Array.from(maths[0].getElementsByTagNameNS(M_NS, "t")).map(t => t.textContent).join(" ") : null;
+  const comDoc = xml(await rd("word/comments.xml"));
+  const comments = comDoc ? Array.from(comDoc.getElementsByTagNameNS(W_NS, "comment")).map(c => ({ author: wAttr(c, "author") || "?", text: wText(c) })) : [];
+  const fnDoc = xml(await rd("word/footnotes.xml"));
+  const footnotes = fnDoc ? Array.from(fnDoc.getElementsByTagNameNS(W_NS, "footnote")).filter(f => !wAttr(f, "type") || wAttr(f, "type") === "normal").length : 0;
+  return {
+    sections, totalWords: total, equations: maths.length, firstEq, comments, footnotes,
+    insertions: doc.getElementsByTagNameNS(W_NS, "ins").length, deletions: doc.getElementsByTagNameNS(W_NS, "del").length,
+    images: Object.keys(zip.files).filter(n => n.startsWith("word/media/")).length
+  };
+}
+function reportDocx(id, r, host) {
+  log(id, "Parole totali: " + r.totalWords + " · sezioni " + r.sections.filter(s => s.level).length, r.sections.some(s => s.level) ? "ok" : "warn");
+  log(id, "Commenti: " + r.comments.length + (r.comments.length ? " (autori: " + [...new Set(r.comments.map(c => c.author))].join(", ") + ") — «" + short(r.comments[0].text, 120) + "»" : ""), r.comments.length ? "ok" : "warn");
+  log(id, "Equazioni: " + r.equations + (r.firstEq ? " — prima: " + short(r.firstEq, 120) : ""), r.equations ? "ok" : "warn");
+  log(id, "Revisioni tracciate: " + r.insertions + " inserimenti, " + r.deletions + " cancellazioni · note a piè di pagina " + r.footnotes + " · immagini " + r.images, "dim");
+  renderSections(host, r.sections);
+}
+function docxDetails(r) { return { totalWords: r.totalWords, sections: r.sections.slice(0, 40).map(s => ({ level: s.level, title: short(s.title, 80), words: s.words })), comments: r.comments.length, equations: r.equations, firstEq: r.firstEq && short(r.firstEq, 160), footnotes: r.footnotes, insertions: r.insertions, deletions: r.deletions, images: r.images }; }
+
+/* ================= T12 ================= */
+function buildT12(body) {
+  const inp = el("input", { type: "file", id: "t12file", accept: ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+  ui.t12table = el("div", { class: "tbl" });
+  inp.addEventListener("change", runner("T12", async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const t0 = performance.now();
+    const r = await parseDocx(await f.arrayBuffer());
+    const ms = Math.round(performance.now() - t0);
+    log("T12", f.name + " (" + Math.round(f.size / 1024) + " KB) letto in " + fmtMs(ms), "ok");
+    reportDocx("T12", r, ui.t12table);
+    S.lastDocx = r;
+    const heads = r.sections.filter(s => s.level).length;
+    const status = heads && r.totalWords ? (r.comments.length && r.equations ? "pass" : "partial") : "fail";
+    await saveResult("T12", { status, summary: heads + " sezioni, " + r.totalWords + " parole, " + r.comments.length + " commenti, " + r.equations + " equazioni", ms, details: docxDetails(r) });
+  }));
+  body.append(el("p", { class: "q note", text: "Scegli un .docx di prova con titoli di capitolo, almeno un commento e un'equazione. Il file si legge nel browser e non viene caricato da nessuna parte." }),
+    el("label", { class: "f", for: "t12file" }, "File Word", inp), ui.t12table);
+}
+
+/* ================= T13 ================= */
+function buildT13(body) {
+  const path = el("input", { type: "text", id: "t13path", value: "~/Documents" });
+  ui.t13path = path; ui.t13table = el("div", { class: "tbl" });
+  body.append(el("p", { class: "q note", text: "Solo nell'app installata (T09). Al primo uso compare l'avviso di accesso completo al computer: la prova legge e basta, non scrive né cancella nulla." }),
+    el("div", { class: "row" }, el("label", { class: "f", for: "t13path" }, "Cartella sul computer", path), el("button", { class: "primary", onclick: runner("T13", runT13), text: "Leggi la cartella" })), ui.t13table);
+}
+async function runT13() {
+  const id = "T13";
+  const d = S.desktop;
+  if (!d || !d.fs) {
+    const st = d ? await d.install.state().catch(() => "unavailable") : "unavailable";
+    throw { code: "not_granted", message: st === "available" ? "Questa funzione esiste solo nell'app installata: installala da T09 e aprila da lì." : "Accesso ai file non disponibile in questa vista (serve l'app desktop installata)." };
+  }
+  let perm = await d.permissions.state("full-access").catch(() => "unavailable");
+  log(id, "Permesso accesso completo: " + perm, "dim");
+  if (perm === "prompt") perm = ((await d.permissions.request(["full-access"]))["full-access"]);
+  if (perm !== "granted") throw { code: "not_granted", message: "Accesso completo " + perm + ". Puoi cambiarlo dal menu Permessi dell'app." };
+  const t0 = performance.now();
+  const dir = ui.t13path.value.trim().replace(/[\\/]+$/, "");
+  const entries = await d.fs.readdir(dir);
+  const wanted = entries.filter(e => e.isFile && /\.(docx|pdf)$/i.test(e.name)).slice(0, 30);
+  const rows = [];
+  for (const e of wanted) { const st = await d.fs.stat(dir + "/" + e.name).catch(() => null); rows.push({ name: e.name, size: st ? st.size : null, mtime: st ? st.mtimeMs : null }); }
+  log(id, entries.length + " elementi nella cartella, " + wanted.length + " .docx/.pdf", wanted.length ? "ok" : "warn");
+  const tb = el("tbody");
+  for (const r of rows) tb.append(el("tr", null, el("td", { text: r.name }), el("td", { class: "n", text: r.size != null ? Math.round(r.size / 1024) + " KB" : "—" }), el("td", { text: r.mtime ? new Date(r.mtime).toLocaleString("it-IT") : "—" })));
+  ui.t13table.textContent = "";
+  ui.t13table.append(el("table", null, el("thead", null, el("tr", null, ...["File", "Dimensione", "Ultima modifica"].map(h => el("th", { text: h })))), tb));
+  let parsed = null;
+  const docx = rows.find(r => /\.docx$/i.test(r.name));
+  if (docx) {
+    const bytes = await d.fs.readFile(dir + "/" + docx.name);
+    parsed = await parseDocx(bytes);
+    log(id, "Letto " + docx.name + " direttamente dal disco:", "ok");
+    reportDocx(id, parsed, el("div"));
+  }
+  const ms = Math.round(performance.now() - t0);
+  const status = rows.length && parsed ? "pass" : rows.length ? "partial" : "fail";
+  await saveResult(id, { status, summary: wanted.length + " file trovati" + (parsed ? ", .docx letto (" + parsed.totalWords + " parole)" : ", nessun .docx letto") + ", " + fmtMs(ms), ms, details: { files: rows.length, docx: parsed ? docxDetails(parsed) : null } });
+}
+
+/* ---------- cartella, riepilogo, avvio ---------- */
+async function chooseFolder() {
+  const raw = $("folderInput").value.trim();
+  const st = $("folderStatus");
+  if (!raw) { st.textContent = "Scrivi un link o un nome."; return; }
+  if (!S.mcp) { st.textContent = "Connettori non disponibili in questa vista."; return; }
+  $("folderBtn").disabled = true;
+  try {
+    let folderId = null, folderName = null;
+    const m = raw.match(/folders\/([A-Za-z0-9_\-]+)/) || raw.match(/^([A-Za-z0-9_\-]{20,})$/);
+    if (m) {
+      folderId = m[1];
+      const meta = await drive("get_file_metadata", { fileId: folderId, excludeContentSnippets: true });
+      folderName = meta.payload && meta.payload.title;
+    } else {
+      const r = await drive("search_files", { query: "title contains '" + raw.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false", pageSize: 5, excludeContentSnippets: true });
+      const f = ((r.payload && r.payload.files) || [])[0];
+      if (!f) { st.textContent = "Nessuna cartella con questo nome."; return; }
+      folderId = f.id; folderName = f.title;
+    }
+    S.cfg = { folderId, folderName: folderName || folderId };
+    S.files = [];
+    st.textContent = "Cartella: " + S.cfg.folderName;
+    await saveDoc("config/main", Object.assign({}, S.cfg, { at: nowIso() }));
+  } catch (e) { st.textContent = "Errore: " + explain(e, DRIVE); }
+  finally { $("folderBtn").disabled = false; }
+}
+function reportMarkdown() {
+  return "# Thesis Manager Spike — riepilogo\n\n" + TESTS.map(t => { const r = S.results[t.id] || {}; return "- " + t.id + " " + t.title + ": " + STATUS_LABEL[r.status || "idle"] + (r.summary ? " — " + r.summary : "") + (r.notes ? " (note: " + r.notes + ")" : ""); }).join("\n") + "\n";
+}
+function setupReport() {
+  $("copyReportBtn").addEventListener("click", () => {
+    navigator.clipboard.writeText(reportMarkdown()).then(() => { $("reportNote").textContent = "Riepilogo copiato."; }, () => { $("reportNote").textContent = "Copia bloccata in questa vista: usa l'esportazione."; });
+  });
+  $("saveReportBtn").addEventListener("click", async () => {
+    if (!S.downloads) { $("reportNote").textContent = "Download non disponibile in questa vista."; return; }
+    try { const r = await S.downloads.save({ filename: "thesis-manager-spike.json", data: JSON.stringify({ at: nowIso(), results: S.results }, null, 2) }); $("reportNote").textContent = r.status === "saved" ? "Rapporto salvato." : "Rapporto consegnato."; }
+    catch (e) { $("reportNote").textContent = "Esportazione non riuscita: " + (e.code || e.message); }
+  });
+}
+function renderEnv() {
+  const host = $("envChips"); host.textContent = "";
+  const items = [["db", "database"], ["user", "identità"], ["mcp", "connettori"], ["sample", "Claude"], ["downloads", "download"], ["desktop", "app desktop"]];
+  for (const [k, label] of items) host.append(el("span", { class: "chip " + (S.cap[k] === undefined ? "wait" : S.cap[k] ? "ok" : "no"), text: label + (S.cap[k] === undefined ? " …" : S.cap[k] ? " ✓" : " ✗") }));
+  if (S.cap.drive !== undefined) host.append(el("span", { class: "chip " + (S.cap.drive === "connected" ? "ok" : S.cap.drive === "unknown" ? "wait" : "no"), text: "Google Drive: " + S.cap.drive }));
+  if (S.cap.browser !== undefined) host.append(el("span", { class: "chip " + (S.cap.browser ? "ok" : "no"), text: "browser integrato " + (S.cap.browser ? "✓" : "✗") }));
+  if (S.cap.fs !== undefined) host.append(el("span", { class: "chip " + (S.cap.fs ? "ok" : "no"), text: "file del computer " + (S.cap.fs ? "✓" : "✗") }));
+}
+async function boot() {
+  renderTests(); renderSummary(); setupReport();
+  $("folderBtn").addEventListener("click", chooseFolder);
+  if (!window.claude || !window.claude.use) { $("envNote").textContent = "Questa copia della pagina non gira dentro Claude: le prove non sono disponibili."; S.cap = { db: false, user: false, mcp: false, sample: false, downloads: false, desktop: false }; renderEnv(); return; }
+  renderEnv();
+  const names = ["db", "user", "mcp", "sample", "downloads", "desktop"];
+  await Promise.all(names.map(async n => { const v = await useCap(n); S[n] = v; S.cap[n] = !!v; renderEnv(); }));
+  if (S.desktop) { S.cap.fs = !!S.desktop.fs; try { const st = await S.desktop.install.state(); ui.t9install.textContent = "stato installazione: " + st; ui.t9instBtn.hidden = st !== "available"; } catch { ui.t9install.textContent = "stato installazione: non disponibile"; ui.t9instBtn.hidden = true; } }
+  else { ui.t9install.textContent = "stato installazione: non disponibile in questa vista"; ui.t9instBtn.hidden = true; }
+  if (S.user) { try { S.uid = await S.user.id(); } catch { S.uid = null; } }
+  if (S.mcp) {
+    try {
+      const lt = await S.mcp.listTools();
+      const dr = (lt.servers || []).find(s => s.server === DRIVE);
+      S.cap.drive = dr ? dr.authStatus : "non collegato";
+      S.cap.browser = !!(lt.servers || []).find(s => s.server === BROWSER);
+    } catch (e) { S.cap.drive = "errore"; }
+  }
+  renderEnv();
+  $("envNote").textContent = "Le funzioni con ✗ non sono disponibili in questa vista: le prove che ne hanno bisogno lo diranno quando le esegui.";
+  if (S.db) {
+    let timer = setTimeout(() => { $("reportNote").textContent = "Il database non risponde ancora: gli esiti salvati potrebbero comparire più tardi."; }, 10000);
+    S.db.collection("results").onSnapshot(snap => {
+      if (!snap.metadata.fromCache) { clearTimeout(timer); if ($("reportNote").textContent.startsWith("Il database")) $("reportNote").textContent = ""; }
+      for (const d of snap.docs) { S.results[d.id] = d.data(); renderStatus(d.id); }
+    }, e => { clearTimeout(timer); $("reportNote").textContent = "Esiti salvati non leggibili: " + e.code; });
+    try {
+      const c = await S.db.doc("config/main").get();
+      if (c.exists) { S.cfg = c.data(); $("folderStatus").textContent = "Cartella: " + (S.cfg.folderName || S.cfg.folderId); }
+    } catch { /* nessuna configurazione salvata */ }
+  }
+}
+boot();
+})();
+</script>
