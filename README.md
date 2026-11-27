@@ -1,0 +1,62 @@
+# Thesis Manager
+
+Il centro di controllo della tua tesi, con Claude. Un'app personale che organizza capitoli,
+attività, scadenze e osservazioni del relatore, costruita come **Artifact di Claude** installabile
+come app desktop. Non scrive la tesi e non la modifica mai: legge, misura, propone.
+
+> Stato: in sviluppo, fase F1 «Fondamenta» (vedi [PLAN.md](PLAN.md)).
+
+## Cosa fa (F1)
+
+- **Oggi**: giorni alla consegna, avanzamento con una checklist pesata e trasparente, scadenze,
+  attività aperte, ultime modifiche rilevate; priorità del giorno suggerite da Claude con motivazione.
+- **Tesi**: capitoli ricavati dalle intestazioni, parole per capitolo e storico giornaliero,
+  commenti del relatore associati alla sezione, stati e note.
+- **Piano**: attività con priorità, durata, scadenza e capitolo; vista lista e kanban.
+- **Sorgenti**: Google Doc (Drive), cartella sul computer (app desktop), caricamento manuale di un `.docx`.
+- **Backup** JSON su Drive dopo ogni sincronizzazione e ripristino da file.
+- **Diagnostica**: stato di ogni capability e connettore.
+
+## Sviluppo
+
+```bash
+npm install
+npm run dev        # anteprima locale (senza capability di Claude)
+npm test           # Vitest sui moduli puri
+npm run build      # produce dist/thesis-manager.html (budget: 300 KB)
+```
+
+Stack: Vite 5 + TypeScript senza framework, `vite-plugin-singlefile`, Vitest. Le librerie
+(JSZip 3.10.1, pdf.js 3.11.174) si caricano da cdnjs quando servono e non sono incluse nel file.
+
+## Come averla
+
+Ogni persona pubblica la propria copia (il database e i connettori sono di chi pubblica):
+
+1. Scarica `thesis-manager.html` (da `dist/` dopo la build, o dalle release).
+2. Facoltativo: collega Google Drive in claude.ai → Impostazioni → Connettori.
+3. Nell'app desktop di Claude allega il file e scrivi:
+   > Pubblica il file allegato thesis-manager.html come nuovo artifact, usando esattamente le
+   > capability indicate nel suo manifest.
+4. Apri il link, accetta i consensi, installa come app e segui la procedura guidata.
+
+Il file contiene un blocco `<script type="application/json" id="thesis-manager-manifest">` con le
+capability e le regole del database. Per aggiornare, allega il nuovo file e chiedi a Claude di
+aggiornare il tuo Thesis Manager allo stesso indirizzo: i dati restano.
+
+## Privacy
+
+Tutti i dati stanno nel database del tuo artifact, sotto `data/users/<id>/`. Nel codice non ci sono
+identificativi di file, nomi o percorsi. Su Drive l'app crea solo file nuovi (backup), su tua azione
+o dopo una sincronizzazione che hai avviato tu.
+
+## English
+
+Thesis Manager is a personal control center for a degree thesis, built as a Claude Artifact that
+installs as a desktop app. It reads your thesis (Google Docs, a local folder or an uploaded .docx),
+tracks chapters, word counts, supervisor comments, tasks and deadlines, and never edits your text.
+Publish your own copy from `thesis-manager.html` with the prompt above. Interface in Italian.
+
+## Licenza
+
+[MIT](LICENSE)

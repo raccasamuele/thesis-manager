@@ -1,0 +1,24 @@
+{
+  "name": "thesis-manager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Centro di controllo personale per la tesi di laurea, come Artifact di Claude.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "jszip": "3.10.1",
+    "typescript": "5.6.3",
+    "vite": "5.4.21",
+    "vite-plugin-singlefile": "2.0.3",
+    "vitest": "2.1.9",
+    "jsdom": "25.0.1"
+  }
+}
