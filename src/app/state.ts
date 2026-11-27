@@ -1,0 +1,178 @@
+/**
+ * Stato dell'app: legge il database con un ascolto per documento o collezione e avvisa la UI.
+ * Le scritture passano da qui (mai dal rendering o dagli ascolti), una alla volta per documento.
+ */
+import { cap } from "../runtime/caps";
+import { Store, memoryStore, StoreError, type Doc } from "../data/store";
+import { paths, type Paths } from "../data/paths";
+import { migrate } from "../data/migrations";
+import {
+  SCHEMA_VERSION, newProject, defaultSettings, nowIso,
+  type Project, type Settings, type Chapter, type Task, type ActivityItem, type SyncState, type Suggestion, type HistoryYear,
+} from "../data/schema";
+
+export const emptySync = (): SyncState => ({ schemaVersion: SCHEMA_VERSION, lastSyncAt: null, lastModifiedTime: null, lastBackupAt: null, lastBackupName: null, lastError: null });
+
+export interface AppData {
+  loading: boolean;
+  /** Il database non ha risposto entro 10 s, o ha dato errore. */
+  error: string | null;
+  persistent: boolean;
+  project: Project | null;
+  settings: Settings;
+  chapters: Array<Doc<Chapter>>;
+  tasks: Array<Doc<Task>>;
+  activity: ActivityItem[];
+  sync: SyncState;
+  suggestion: Suggestion | null;
+  history: Record<number, HistoryYear>;
+}
+
+const chapterDefaults = (): Chapter => ({
+  schemaVersion: SCHEMA_VERSION, key: "", title: "", order: 0, status: "todo", words: 0, targetWords: null, objectives: [], notes: "",
+  supervisorReviewed: false, sections: [], comments: [], missing: false, updatedAt: nowIso(),
+});
+const taskDefaults = (): Task => ({
+  schemaVersion: SCHEMA_VERSION, title: "", priority: 0, estimateMin: null, due: null, status: "todo", chapterId: null, notes: "", order: 0, createdAt: nowIso(), doneAt: null,
+});
+
+class App {
+  store!: Store;
+  p!: Paths;
+  uid = "";
+  data: AppData = {
+    loading: true, error: null, persistent: false, project: null, settings: defaultSettings(), chapters: [], tasks: [], activity: [], sync: emptySync(), suggestion: null, history: {},
+  };
+  private listeners = new Set<() => void>();
+  private unsubs: Array<() => void> = [];
+  private pending = 0;
+  private scheduled = false;
+
+  async init(): Promise<void> {
+    const [db, user] = await Promise.all([cap("db"), cap("user")]);
+    let uid: string | null = null;
+    if (db && user) uid = await user.id().catch(() => null);
+    if (db && uid) {
+      this.store = new Store(db);
+      this.uid = uid;
+      this.data.persistent = true;
+    } else {
+      this.store = memoryStore();
+      this.uid = "anteprima";
+      this.data.persistent = false;
+    }
+    this.p = paths(this.uid);
+    this.subscribe();
+  }
+
+  private subscribe() {
+    const p = this.p;
+    const s = this.store;
+    const firstLoads = new Set<string>();
+    const done = (key: string, fromCache: boolean) => {
+      if (fromCache || firstLoads.has(key)) return;
+      firstLoads.add(key);
+      if (--this.pending <= 0 && this.data.loading) { this.data.loading = false; }
+    };
+    const onErr = (e: StoreError) => { this.data.error = e.message; this.data.loading = false; this.emit(); };
+    const onStale = () => { if (this.data.loading) { this.data.loading = false; this.data.error = new StoreError("timeout", "").message || "Il database non ha risposto entro 10 secondi."; this.emit(); } };
+    const year = new Date().getFullYear();
+    const docs: Array<[string, (d: Record<string, unknown> | undefined) => void]> = [
+      [p.project, (d) => { this.data.project = d ? migrate("project", d, newProject()) : null; }],
+      [p.settings, (d) => { this.data.settings = migrate("settings", d, defaultSettings()); }],
+      [p.activity, (d) => { this.data.activity = Array.isArray(d?.items) ? (d!.items as ActivityItem[]) : []; }],
+      [p.sync, (d) => { this.data.sync = migrate("sync", d, emptySync()); }],
+      [p.suggestion, (d) => { this.data.suggestion = d ? (d as unknown as Suggestion) : null; }],
+      [p.history(year), (d) => { if (d) this.data.history[year] = d as unknown as HistoryYear; else delete this.data.history[year]; }],
+      [p.history(year - 1), (d) => { if (d) this.data.history[year - 1] = d as unknown as HistoryYear; else delete this.data.history[year - 1]; }],
+    ];
+    this.pending = docs.length + 2;
+    for (const [path, apply] of docs) {
+      this.unsubs.push(s.watchDoc(path, (d, fc) => { apply(d); done(path, fc); this.emit(); }, onErr, onStale));
+    }
+    this.unsubs.push(s.watch(p.chapters, (list, fc) => {
+      this.data.chapters = list.map((d) => ({ id: d.id, data: migrate("chapter", d.data, chapterDefaults()) })).sort((a, b) => Number(a.data.missing) - Number(b.data.missing) || a.data.order - b.data.order);
+      done("chapters", fc); this.emit();
+    }, onErr, onStale));
+    this.unsubs.push(s.watch(p.tasks, (list, fc) => {
+      this.data.tasks = list.map((d) => ({ id: d.id, data: migrate("task", d.data, taskDefaults()) })).sort((a, b) => a.data.order - b.data.order);
+      done("tasks", fc); this.emit();
+    }, onErr, onStale));
+  }
+
+  on(l: () => void): () => void {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  }
+
+  /** Avvisa la UI una volta per fotogramma, anche se arrivano più aggiornamenti insieme. */
+  emit() {
+    if (this.scheduled) return;
+    this.scheduled = true;
+    requestAnimationFrame(() => { this.scheduled = false; this.listeners.forEach((l) => l()); });
+  }
+
+  /* ----- scritture ----- */
+
+  async saveProject(patch: Partial<Project>): Promise<void> {
+    const cur = this.data.project ?? newProject();
+    const next: Project = { ...cur, ...patch, schemaVersion: SCHEMA_VERSION, updatedAt: nowIso() };
+    this.data.project = next;
+    this.emit();
+    await this.store.set(this.p.project, next);
+  }
+
+  async saveSettings(patch: Partial<Settings>): Promise<void> {
+    const next = { ...this.data.settings, ...patch, schemaVersion: SCHEMA_VERSION };
+    this.data.settings = next;
+    this.emit();
+    await this.store.set(this.p.settings, next);
+  }
+
+  async updateChapter(id: string, patch: Partial<Chapter>): Promise<void> {
+    const c = this.data.chapters.find((x) => x.id === id);
+    if (!c) return;
+    c.data = { ...c.data, ...patch, updatedAt: nowIso() };
+    this.emit();
+    await this.store.set(this.p.chapter(id), c.data);
+  }
+
+  async saveTask(id: string | null, t: Task): Promise<string> {
+    const tid = id ?? this.store.newId(this.p.tasks);
+    const existing = this.data.tasks.find((x) => x.id === tid);
+    if (existing) existing.data = t;
+    else this.data.tasks.push({ id: tid, data: t });
+    this.emit();
+    await this.store.set(this.p.task(tid), t);
+    return tid;
+  }
+
+  async deleteTask(id: string): Promise<void> {
+    this.data.tasks = this.data.tasks.filter((x) => x.id !== id);
+    this.emit();
+    await this.store.delete(this.p.task(id));
+  }
+
+  async pushActivity(items: ActivityItem[]): Promise<void> {
+    if (!items.length) return;
+    const next = [...items, ...this.data.activity].sort((a, b) => b.at - a.at).slice(0, 50);
+    this.data.activity = next;
+    this.emit();
+    await this.store.set(this.p.activity, { schemaVersion: SCHEMA_VERSION, items: next });
+  }
+
+  async saveSync(patch: Partial<SyncState>): Promise<void> {
+    const next = { ...this.data.sync, ...patch, schemaVersion: SCHEMA_VERSION };
+    this.data.sync = next;
+    this.emit();
+    await this.store.set(this.p.sync, next);
+  }
+
+  async saveSuggestion(s: Suggestion): Promise<void> {
+    this.data.suggestion = s;
+    this.emit();
+    await this.store.set(this.p.suggestion, s);
+  }
+}
+
+export const app = new App();

@@ -19,7 +19,7 @@ export function demoToday(now = new Date()): TodayModel {
         { label: "Obiettivi coperti", done: 11, total: 22 },
         { label: "Parole", done: 13_480, total: 26_000 },
         { label: "Rivisti dal relatore", done: 1, total: 6 },
-        { label: "Segnalazioni gravi aperte", done: 0, total: 0 },
+        { label: "Commenti del relatore aperti", done: 2, total: null },
       ],
     },
     tasks: [

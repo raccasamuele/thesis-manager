@@ -11,7 +11,7 @@ export interface TodayModel {
   start: string | null;
   deadline: string | null;
   milestones: Array<{ label: string; date: string }>;
-  progress: { value: number; parts: Array<{ label: string; done: number; total: number }> };
+  progress: { value: number; parts: Array<{ label: string; done: number; total: number | null }> };
   tasks: Array<{ id: string; title: string; prio: 0 | 1 | 2 | 3; chapter?: string; estimateMin?: number; due?: string; done: boolean }>;
   chapters: Array<{ id: string; n: string; title: string; status: ChapterStatus; words: number; target: number }>;
   deadlines: Array<{ date: string; label: string; kind: "consegna" | "relatore" | "attività" | "ateneo" }>;
@@ -88,7 +88,7 @@ function hero(m: TodayModel, today: Date): HTMLElement {
       "div",
       null,
       h("span", { class: "eyebrow", text: "Avanzamento" }),
-      h("dl", null, m.progress.parts.flatMap((p) => [h("dt", { text: p.label }), h("dd", { text: `${fmtInt(p.done)}/${fmtInt(p.total)}` })])),
+      h("dl", null, m.progress.parts.flatMap((p) => [h("dt", { text: p.label }), h("dd", { text: p.total == null ? fmtInt(p.done) : `${fmtInt(p.done)}/${fmtInt(p.total)}` })])),
     ),
   );
   return h("section", { class: "today-hero", "aria-label": "Consegna e avanzamento" }, countdown, timeline, progress);

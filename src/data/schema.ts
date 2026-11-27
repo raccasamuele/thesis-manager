@@ -113,7 +113,7 @@ export interface HistoryYear {
   schemaVersion: number;
   year: number;
   /** giorno → parole totali e per capitolo (chiave del capitolo). */
-  days: Record<string, { total: number; byChapter: Record<string, number> }>;
+  days: Record<string, { total: number; byChapter: Record<string, number>; base?: number }>;
 }
 
 export interface ActivityItem {

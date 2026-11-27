@@ -4,65 +4,260 @@ import "./styles/components.css";
 import "./styles/app.css";
 import { h, clear } from "./ui/dom";
 import { createShell, ROUTES, type Route } from "./ui/shell";
-import { register } from "./ui/commands";
+import { register, unregisterGroup } from "./ui/commands";
 import { installShortcuts } from "./ui/shortcuts";
 import { applyTheme, getThemePref, toggleTheme } from "./ui/theme";
 import { toast } from "./ui/toast";
-import { button, empty } from "./ui/widgets";
+import { button, skeletonRows } from "./ui/widgets";
 import { icon } from "./icons";
 import { renderToday } from "./views/today";
+import { renderWizard } from "./views/wizard";
+import { renderThesis, selectChapter } from "./views/thesis";
+import { renderPlan, openTask } from "./views/plan";
+import { renderSettings } from "./views/settings";
 import { demoToday, demoSuggestion } from "./views/demo";
-import { fmtWeekday, fmtDayLong } from "./core/format";
+import { app } from "./app/state";
+import { runSync, onSyncStatus, syncStatus, getManualFile, setManualFile } from "./app/sync";
+import { buildToday, summaryFor } from "./app/todayModel";
+import { cap } from "./runtime/caps";
+import { SUGGEST_INSTRUCTIONS, parseSuggestion, summaryKey } from "./core/summary";
+import { fmtWeekday, fmtDayLong, ago } from "./core/format";
+import { SCHEMA_VERSION, type Project } from "./data/schema";
+import { ACCEPT } from "./sources/adapters";
+import appIconSvg from "./icons/app-icon.svg?raw";
 
 applyTheme(getThemePref());
 
 const shell = createShell({ onNavigate: (r) => go(r), onToggleTheme: toggleTheme });
 document.getElementById("app")!.replaceWith(shell.root);
-shell.setSync({ tone: "ok", text: "Sincronizzato 2 h fa" });
-shell.setProjectName("Comunità energetiche");
+
+let route: Route = "home";
+/** Procedura guidata aperta (primo avvio o modifica da Impostazioni). */
+let wizard: null | { only?: Array<"thesis" | "source" | "folder"> } = null;
+let canSuggest = false;
 
 function go(r: Route) {
+  route = r;
+  wizard = app.data.project?.setupDone ? null : wizard;
   if (location.hash !== `#${r}`) history.replaceState(null, "", `#${r}`);
-  render(r);
+  render(true);
 }
 
-function render(r: Route) {
-  shell.setRoute(r);
+/** Non ridisegnare mentre si scrive in un campo: si aggiorna all'uscita dal campo. */
+function typing(): boolean {
+  const a = document.activeElement;
+  return !!a && shell.content.contains(a) && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT");
+}
+let pendingRender = false;
+shell.content.addEventListener("focusout", () => { if (pendingRender) setTimeout(() => { if (!typing()) { pendingRender = false; render(); } }, 0); });
+
+function render(navigated = false) {
+  if (!navigated && (typing() || document.querySelector(".scrim"))) { pendingRender = true; return; }
   const c = shell.content;
+  const scroll = c.scrollTop;
+  shell.setRoute(route);
   clear(c);
-  c.style.animation = "none";
-  void c.offsetWidth;
-  c.style.animation = "";
-  const now = new Date();
-  if (r === "home") {
-    shell.setHeader("Home", `${fmtWeekday(now)} ${fmtDayLong(now)}`, [
-      button({ label: "Sincronizza", icon: "sync", size: "sm", wideLabel: true, onClick: () => toast("Sincronizzazione non disponibile nell'anteprima.", "info") }),
-    ]);
-    c.append(h("div", { class: "demo-banner" }, icon("info"), h("span", { text: "Anteprima con dati di esempio: nessun dato reale è letto o salvato." })));
-    const body = h("div", { style: "display:flex;flex-direction:column;gap:inherit" });
-    c.append(body);
-    renderToday(body, demoToday(now), {
-      onSuggest: () => new Promise((res) => setTimeout(() => res(demoSuggestion()), 1400)),
-      onToggleTask: (_id, done) => toast(done ? "Attività completata" : "Attività riaperta", "ok"),
-      onOpenChapter: () => go("tesi"),
-      onAddTask: () => go("piano"),
+  if (navigated) { c.style.animation = "none"; void c.offsetWidth; c.style.animation = ""; }
+  const d = app.data;
+  shell.setProjectName(d.project?.title ? short(d.project.title, 34) : "Thesis Manager");
+  paintSync();
+
+  if (d.loading) {
+    shell.setHeader(ROUTES.find((x) => x.id === route)?.label ?? "Impostazioni");
+    c.append(h("section", { class: "panel" }, skeletonRows(5)));
+    return;
+  }
+  if (d.error) c.append(h("div", { class: "notice", dataset: { kind: "crit" } }, icon("alert-circle"), h("span", { text: d.error })));
+  if (!d.persistent) c.append(h("div", { class: "notice", dataset: { kind: "warn" } }, icon("info"), h("span", { text: "Il database non è disponibile in questa vista: quello che fai resta solo finché la finestra è aperta. Apri l'app da claude.ai o dall'app desktop per salvare." })));
+
+  const needsSetup = !d.project?.setupDone;
+  if (needsSetup || wizard) {
+    shell.setHeader(needsSetup ? "Benvenuto" : "Impostazioni", needsSetup ? "Prepariamo Thesis Manager" : undefined);
+    const host = h("div");
+    c.append(host);
+    void renderWizard(host, {
+      only: wizard?.only,
+      onCancel: needsSetup ? undefined : () => { wizard = null; render(true); },
+      onDone: async (p: Project, startSync: boolean) => {
+        const wasSetup = !needsSetup;
+        wizard = null;
+        try {
+          await app.saveProject({ ...p, setupDone: true, schemaVersion: SCHEMA_VERSION });
+        } catch (e) { toast((e as Error).message, "crit"); }
+        if (!wasSetup) route = "home";
+        render(true);
+        if (startSync) void doSync(true);
+      },
     });
+    return;
+  }
+
+  if (route === "home") renderHome(c);
+  else if (route === "tesi") {
+    shell.setHeader("Tesi", d.project?.title ? short(d.project.title, 60) : undefined, [syncButton()]);
+    const host = h("div", { class: "page" });
+    c.append(host);
+    renderThesis(host, { onSync: () => void doSync(), onSetup: () => editSetup(["source"]) });
+  } else if (route === "piano") {
+    const open = d.tasks.filter((t) => t.data.status !== "done").length;
+    shell.setHeader("Piano", open ? `${open} attività aperte` : undefined);
+    const host = h("div", { class: "page" });
+    c.append(host);
+    renderPlan(host);
   } else {
-    const meta = ROUTES.find((x) => x.id === r);
-    shell.setHeader(meta?.label ?? "Impostazioni");
-    c.append(h("section", { class: "panel" }, empty({ icon: meta?.icon ?? "settings", title: "In costruzione", text: "Questa sezione arriva nei prossimi passi della fase F1." })));
+    shell.setHeader("Impostazioni");
+    const host = h("div", { class: "page" });
+    c.append(host);
+    renderSettings(host, { onSync: (f) => void doSync(f), onEdit: editSetup });
+  }
+  if (!navigated) c.scrollTop = scroll;
+}
+
+function renderHome(c: HTMLElement) {
+  const d = app.data;
+  const now = new Date();
+  shell.setHeader("Home", `${fmtWeekday(now)} ${fmtDayLong(now)}`, [syncButton()]);
+  const body = h("div", { class: "page" });
+  c.append(body);
+  if (d.project?.source?.kind === "manual" && !getManualFile()) {
+    const fi = h("input", { type: "file", accept: ACCEPT, class: "sr-only", id: "manual-file" });
+    fi.addEventListener("change", () => { const f = fi.files?.[0]; if (f) { setManualFile(f); void doSync(true); } });
+    body.append(h("div", { class: "notice", dataset: { kind: "info" } }, icon("upload"), h("span", { text: "Per aggiornare i conteggi carica l'ultima versione del file della tesi." }), h("label", { class: "btn btn-sm", for: "manual-file", tabindex: "0" }, "Scegli il file"), fi));
+  }
+  renderToday(body, buildToday(d, now, canSuggest), {
+    onSuggest: suggest,
+    onToggleTask: (id, done) => {
+      const t = d.tasks.find((x) => x.id === id);
+      if (!t) return;
+      app.saveTask(id, { ...t.data, status: done ? "done" : "todo", doneAt: done ? new Date().toISOString() : null }).then(() => toast(done ? "Attività completata" : "Attività riaperta", "ok", 1500)).catch((e) => toast((e as Error).message, "crit"));
+    },
+    onOpenChapter: (id) => { selectChapter(id); go("tesi"); },
+    onAddTask: () => openTask(null),
+  });
+}
+
+function syncButton(): HTMLButtonElement {
+  const busy = syncStatus.phase !== "idle";
+  const b = button({ label: busy ? "Sincronizzo…" : "Sincronizza", icon: "sync", size: "sm", wideLabel: true, onClick: () => void doSync() });
+  b.disabled = busy || !app.data.project?.source;
+  if (busy) b.classList.add("is-busy");
+  return b;
+}
+
+const PHASE: Record<string, string> = { checking: "Controllo le modifiche…", reading: "Leggo il documento…", saving: "Aggiorno i capitoli…", backup: "Salvo il backup…" };
+function paintSync() {
+  const d = app.data;
+  if (syncStatus.phase !== "idle") return shell.setSync({ tone: "warn", text: PHASE[syncStatus.phase] });
+  if (d.sync.lastError) return shell.setSync({ tone: "crit", text: "Ultima sincronizzazione non riuscita" });
+  if (d.sync.lastSyncAt) return shell.setSync({ tone: "ok", text: `Sincronizzato ${ago(Date.now() - Date.parse(d.sync.lastSyncAt))}` });
+  shell.setSync({ tone: "idle", text: d.project?.source ? "Non ancora sincronizzato" : "Nessuna sorgente scelta" });
+}
+setInterval(paintSync, 60_000);
+onSyncStatus(() => { paintSync(); const b = shell.root.querySelector<HTMLButtonElement>(".topbar-actions .btn"); if (b && route !== "piano") { const nb = syncButton(); b.replaceWith(nb); } });
+
+async function doSync(force = false) {
+  if (!app.data.project?.source) { toast("Scegli prima la sorgente della tesi in Impostazioni.", "warn"); return; }
+  try {
+    toast(await runSync(force), "ok");
+  } catch (e) {
+    toast((e as Error).message, "crit", 7000);
   }
 }
 
+async function suggest() {
+  const sample = await cap("sample");
+  if (!sample) throw new Error("Claude non disponibile");
+  const now = new Date();
+  const summary = summaryFor(app.data, now);
+  const key = summaryKey(summary);
+  const prev = app.data.suggestion;
+  if (prev && prev.inputHash === key && now.getTime() - prev.at < 6 * 3_600_000) return { items: prev.items, at: prev.at };
+  try {
+    const v = await sample.json(`${SUGGEST_INSTRUCTIONS}\n\nRiepilogo:\n${summary}`, { modelTier: "default" });
+    const items = parseSuggestion(v);
+    if (!items.length) throw new Error("Risposta vuota");
+    const s = { schemaVersion: SCHEMA_VERSION, items, at: Date.now(), inputHash: key };
+    await app.saveSuggestion(s).catch(() => undefined);
+    return { items, at: s.at };
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    toast(code === "rate_limited" ? "Limite d'uso di Claude raggiunto: riprova più tardi." : code === "not_granted" ? "Claude non è autorizzato in questa vista." : "Claude non ha risposto: riprova tra poco.", "warn", 5000);
+    throw e;
+  }
+}
+
+function editSetup(only: Array<"thesis" | "source" | "folder">) {
+  wizard = { only };
+  render(true);
+}
+
+const short = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+
+/* ---------- comandi ---------- */
 register(
   ...ROUTES.map((r) => ({ id: `go.${r.id}`, label: `Vai a ${r.label}`, group: "Vai a" as const, icon: r.icon, keys: r.keys, run: () => go(r.id) })),
   { id: "go.impostazioni", label: "Vai a Impostazioni", group: "Vai a", icon: "settings", keys: ["G", "I"], run: () => go("impostazioni") },
-  { id: "task.new", label: "Nuova attività", group: "Azioni", icon: "plus", keys: ["N"], run: () => go("piano") },
-  { id: "sync", label: "Sincronizza ora", group: "Azioni", icon: "sync", keys: ["S"], run: () => toast("Sincronizzazione non disponibile nell'anteprima.", "info") },
-  { id: "suggest", label: "Suggerisci le priorità di oggi", group: "Azioni", icon: "compass", run: () => { go("home"); setTimeout(() => (document.querySelector(".suggestion .btn-primary") as HTMLButtonElement | null)?.click(), 50); } },
+  { id: "task.new", label: "Nuova attività", group: "Azioni", icon: "plus", keys: ["N"], enabled: () => !!app.data.project?.setupDone, run: () => openTask(null) },
+  { id: "sync", label: "Sincronizza ora", group: "Azioni", icon: "sync", keys: ["S"], enabled: () => !!app.data.project?.source, run: () => doSync() },
+  { id: "sync.force", label: "Rileggi tutto il documento", group: "Azioni", icon: "restore", enabled: () => !!app.data.project?.source, run: () => doSync(true) },
+  { id: "suggest", label: "Suggerisci le priorità di oggi", group: "Azioni", icon: "compass", enabled: () => canSuggest, run: () => { go("home"); setTimeout(() => (document.querySelector(".suggestion .btn-primary") as HTMLButtonElement | null)?.click(), 50); } },
+  { id: "source", label: "Cambia la sorgente della tesi", group: "Azioni", icon: "sources", run: () => editSetup(["source"]) },
   { id: "theme", label: "Cambia tema chiaro/scuro", group: "Aspetto", icon: "moon", keys: ["Mod", "J"], keywords: "scuro chiaro dark light", run: toggleTheme },
 );
 installShortcuts();
 
-const initial = (location.hash.slice(1) as Route) || "home";
-go(["home", "tesi", "piano", "impostazioni"].includes(initial) ? initial : "home");
+/** Capitoli e attività cercabili dalla palette. */
+function registerDynamic() {
+  unregisterGroup("Capitoli");
+  unregisterGroup("Attività");
+  const live = app.data.chapters.filter((c) => !c.data.missing);
+  register(
+    ...live.map((c, i) => ({ id: `ch.${c.id}`, label: `${i + 1} · ${c.data.title}`, group: "Capitoli" as const, icon: "thesis", run: () => { selectChapter(c.id); go("tesi"); } })),
+    ...app.data.tasks.filter((t) => t.data.status !== "done").slice(0, 60).map((t) => ({ id: `task.${t.id}`, label: t.data.title, group: "Attività" as const, icon: "plan", run: () => openTask(t) })),
+  );
+}
+
+window.addEventListener("hashchange", () => {
+  const r = location.hash.slice(1) as Route;
+  if (r !== route && (["home", "tesi", "piano", "impostazioni"] as Route[]).includes(r)) go(r);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") shell.root.classList.remove("nav-open"); });
+
+/* ---------- avvio ---------- */
+const initial = location.hash.slice(1) as Route;
+route = (["home", "tesi", "piano", "impostazioni"] as Route[]).includes(initial) ? initial : "home";
+
+if (!(window as { claude?: unknown }).claude && location.protocol === "file:" ) {
+  // anteprima locale dell'interfaccia (sviluppo): dati di esempio, mai salvati
+  shell.setHeader("Home", "Anteprima");
+  const body = h("div", { class: "page" });
+  shell.content.append(h("div", { class: "demo-banner" }, icon("info"), h("span", { text: "Anteprima con dati di esempio: nessun dato reale è letto o salvato." })), body);
+  renderToday(body, demoToday(new Date()), { onSuggest: () => new Promise((r) => setTimeout(() => r(demoSuggestion()), 1200)), onToggleTask: () => undefined, onOpenChapter: () => undefined, onAddTask: () => undefined });
+} else {
+  render(true);
+  void app.init().then(async () => {
+    app.on(() => { registerDynamic(); render(); });
+    canSuggest = !!(await cap("sample"));
+    render(true);
+    void setDockIcon();
+    // sincronizzazione leggera all'apertura: controlla solo la data di modifica
+    const waitLoaded = () => new Promise<void>((res) => { if (!app.data.loading) return res(); const off = app.on(() => { if (!app.data.loading) { off(); res(); } }); });
+    await waitLoaded();
+    const src = app.data.project?.source;
+    if (app.data.project?.setupDone && src && src.kind !== "manual") runSync(false).catch(() => undefined);
+  });
+}
+
+/** Icona dell'app desktop: l'icona del marchio disegnata su una tela di 256 px. */
+async function setDockIcon() {
+  const d = await cap("desktop");
+  if (!d?.app?.dock) return;
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(appIconSvg);
+  await img.decode().catch(() => undefined);
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 256;
+  cv.getContext("2d")?.drawImage(img, 0, 0, 256, 256);
+  d.app.dock.setIcon(cv.toDataURL("image/png")).catch(() => undefined);
+}
+
