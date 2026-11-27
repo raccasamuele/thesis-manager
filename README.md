@@ -13,15 +13,18 @@ come app desktop. Non scrive la tesi e non la modifica mai: legge, misura, propo
 - **Tesi**: capitoli ricavati dalle intestazioni, parole per capitolo e storico giornaliero,
   commenti del relatore associati alla sezione, stati e note.
 - **Piano**: attività con priorità, durata, scadenza e capitolo; vista lista e kanban.
-- **Sorgenti**: Google Doc (Drive), cartella sul computer (app desktop), caricamento manuale di un `.docx`.
-- **Backup** JSON su Drive dopo ogni sincronizzazione e ripristino da file.
+- **Sorgenti**: Google Doc (Drive), file `.docx` su Drive, cartella sul computer (app desktop),
+  caricamento manuale di un `.docx`, `.md` o `.txt`. La sincronizzazione rilegge il documento solo
+  se è cambiato e confronta le impronte dei paragrafi per dire cosa è cambiato.
+- **Backup** JSON su Drive dopo ogni sincronizzazione con modifiche (un file nuovo ogni volta),
+  download sul computer e ripristino da file con conferma.
 - **Diagnostica**: stato di ogni capability e connettore.
 
 ## Sviluppo
 
 ```bash
 npm install
-npm run dev        # anteprima locale (senza capability di Claude)
+npm run dev        # anteprima locale con dati di esempio (senza capability di Claude)
 npm test           # Vitest sui moduli puri
 npm run build      # produce dist/thesis-manager.html (budget: 300 KB)
 ```
@@ -44,11 +47,18 @@ Il file contiene un blocco `<script type="application/json" id="thesis-manager-m
 capability e le regole del database. Per aggiornare, allega il nuovo file e chiedi a Claude di
 aggiornare il tuo Thesis Manager allo stesso indirizzo: i dati restano.
 
+Struttura: `src/core` moduli puri e testati (Markdown, .docx, sezioni, impronte, avanzamento,
+storico, backup, riepilogo per Claude), `src/data` modello e accesso al database, `src/sources`
+adattatori delle sorgenti e connettore Drive, `src/app` stato, sincronizzazione e backup,
+`src/views` le schermate, `src/ui` componenti, `src/styles/tokens.css` l'unica fonte dei colori.
+
 ## Privacy
 
 Tutti i dati stanno nel database del tuo artifact, sotto `data/users/<id>/`. Nel codice non ci sono
-identificativi di file, nomi o percorsi. Su Drive l'app crea solo file nuovi (backup), su tua azione
-o dopo una sincronizzazione che hai avviato tu.
+identificativi di file, nomi o percorsi. Su Drive l'app crea solo file nuovi (la cartella del
+progetto quando premi «Crea la cartella», i backup dopo una sincronizzazione), mai modifiche a file
+esistenti. «Suggerisci le priorità» invia a Claude un riepilogo di capitoli, attività e scadenze,
+non il testo della tesi.
 
 ## English
 
