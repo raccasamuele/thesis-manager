@@ -2,6 +2,20 @@
 
 Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## [0.2.0] — 2026-11-27 · Grafici e tabelle
+
+### Aggiunto
+- Pannello «Grafici e tabelle» nel capitolo: si collegano fogli Google, `.xlsx`, CSV e immagini
+  da Drive o dal computer (app desktop), con anteprima della tabella o dell'immagine.
+- Stato «da aggiornare nella tesi» quando il file cambia dopo l'ultima volta che è stato messo
+  nella tesi; controllo a ogni sincronizzazione, voce nelle ultime modifiche, avviso in Home,
+  conteggio nell'elenco dei capitoli, pulsante «Fatto: aggiornato nella tesi».
+- Comando «Collega un grafico o una tabella» nella palette. SheetJS 0.18.5 da cdnjs, caricato
+  solo quando serve leggere un `.xlsx`. I materiali entrano nel backup.
+
+### Corretto
+- L'avviso «carica l'ultima versione del file» in Home spariva subito dopo il disegno.
+
 ## [0.1.0] — 2026-11-27 · F1 «Fondamenta»
 
 ### Aggiunto

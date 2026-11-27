@@ -10,6 +10,20 @@ import { withDay, totalAt, mergeYears } from "../core/history";
 import { SCHEMA_VERSION, nowIso, type Snapshot, type HistoryYear } from "../data/schema";
 import { migrate } from "../data/migrations";
 import { backupToDrive } from "./backup";
+import { refreshMaterials } from "./materials";
+
+/** Controlla grafici e tabelle collegati; restituisce una frase da aggiungere all'esito. */
+async function checkMaterials(): Promise<string> {
+  if (!app.data.materials.length) return "";
+  const became = await refreshMaterials().catch(() => []);
+  if (!became.length) return "";
+  const live = app.data.chapters.filter((c) => !c.data.missing);
+  await app.pushActivity(became.map((m) => {
+    const i = live.findIndex((c) => c.id === m.data.chapterId);
+    return { kind: "material" as const, title: `«${m.data.title}» è cambiato`, detail: i >= 0 ? `Aggiorna ${m.data.role === "grafico" ? "il grafico" : "la tabella"} nel capitolo ${i + 1}` : "Aggiorna la versione nella tesi", at: Date.now() };
+  }));
+  return ` ${became.length === 1 ? "1 grafico o tabella da aggiornare" : `${became.length} grafici o tabelle da aggiornare`} nella tesi.`;
+}
 
 export type SyncPhase = "idle" | "checking" | "reading" | "saving" | "backup";
 export interface SyncStatus {
@@ -48,8 +62,9 @@ async function doSync(force: boolean): Promise<string> {
     const modified = await adapter.modifiedTime();
     if (!force && !needsRead(app.data.sync.lastModifiedTime, modified) && app.data.chapters.length) {
       await app.saveSync({ lastSyncAt: nowIso(), lastError: null });
+      const extra = await checkMaterials();
       set({ phase: "idle" });
-      return "Nessuna modifica dall'ultima lettura.";
+      return "Nessuna modifica dall'ultima lettura." + extra;
     }
     set({ phase: "reading" });
     const read = await adapter.read();
@@ -101,7 +116,7 @@ async function doSync(force: boolean): Promise<string> {
     await app.saveSync({ lastSyncAt: nowIso(), lastModifiedTime: read.modifiedTime, lastError: null });
     set({ lastStats: s });
 
-    let msg = summary;
+    let msg = summary + (await checkMaterials());
     if (app.data.settings.autoBackup && project.driveFolderId && (s.first || s.added || s.removed)) {
       set({ phase: "backup" });
       try {

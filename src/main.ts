@@ -11,6 +11,8 @@ import { toast } from "./ui/toast";
 import { button, skeletonRows } from "./ui/widgets";
 import { icon } from "./icons";
 import { renderToday } from "./views/today";
+import { openMaterialDialog } from "./views/materials";
+import { materialState } from "./core/materials";
 import { renderWizard } from "./views/wizard";
 import { renderThesis, selectChapter, sourceLink, linkButton } from "./views/thesis";
 import { renderPlan, openTask } from "./views/plan";
@@ -125,7 +127,19 @@ function renderHome(c: HTMLElement) {
     fi.addEventListener("change", () => { const f = fi.files?.[0]; if (f) { setManualFile(f); void doSync(true); } });
     body.append(h("div", { class: "notice", dataset: { kind: "info" } }, icon("upload"), h("span", { text: "Per aggiornare i conteggi carica l'ultima versione del file della tesi." }), h("label", { class: "btn btn-sm", for: "manual-file", tabindex: "0" }, "Scegli il file"), fi));
   }
-  renderToday(body, buildToday(d, now, canSuggest), {
+  const staleMats = d.materials.filter((m) => materialState(m.data) === "stale");
+  if (staleMats.length) {
+    const first = staleMats[0].data;
+    const n = d.chapters.filter((c) => !c.data.missing).findIndex((c) => c.id === first.chapterId) + 1;
+    const text = staleMats.length === 1
+      ? `«${first.title}» è cambiato dopo l'ultima volta che l'hai messo nella tesi${n > 0 ? ` (capitolo ${n})` : ""}.`
+      : `${staleMats.length} grafici o tabelle sono cambiati dopo l'ultima volta che li hai messi nella tesi.`;
+    body.append(h("div", { class: "notice", dataset: { kind: "warn" } }, icon("chart"), h("span", { text }),
+      button({ label: "Vedi", size: "sm", onClick: () => { if (first.chapterId) selectChapter(first.chapterId); go("tesi"); } })));
+  }
+  const todayHost = h("div", { class: "stack" });
+  body.append(todayHost);
+  renderToday(todayHost, buildToday(d, now, canSuggest), {
     onSuggest: suggest,
     onToggleTask: (id, done) => {
       const t = d.tasks.find((x) => x.id === id);
@@ -203,6 +217,7 @@ register(
   { id: "sync.force", label: "Rileggi tutto il documento", group: "Azioni", icon: "restore", enabled: () => !!app.data.project?.source, run: () => doSync(true) },
   { id: "suggest", label: "Suggerisci le priorità di oggi", group: "Azioni", icon: "compass", enabled: () => canSuggest, run: () => { go("home"); setTimeout(() => (document.querySelector(".suggestion .btn-primary") as HTMLButtonElement | null)?.click(), 50); } },
   { id: "source", label: "Cambia la sorgente della tesi", group: "Azioni", icon: "sources", run: () => editSetup(["source"]) },
+  { id: "material", label: "Collega un grafico o una tabella", group: "Azioni", icon: "chart", keywords: "foglio excel csv immagine figura", run: () => openMaterialDialog(null) },
   { id: "theme", label: "Cambia tema chiaro/scuro", group: "Aspetto", icon: "moon", keys: ["Mod", "J"], keywords: "scuro chiaro dark light", run: toggleTheme },
 );
 installShortcuts();

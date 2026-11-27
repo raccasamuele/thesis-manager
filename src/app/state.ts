@@ -6,6 +6,7 @@ import { cap } from "../runtime/caps";
 import { Store, memoryStore, StoreError, type Doc } from "../data/store";
 import { paths, type Paths } from "../data/paths";
 import { migrate } from "../data/migrations";
+import type { Material } from "../core/materials";
 import {
   SCHEMA_VERSION, newProject, defaultSettings, nowIso,
   type Project, type Settings, type Chapter, type Task, type ActivityItem, type SyncState, type Suggestion, type HistoryYear,
@@ -22,6 +23,7 @@ export interface AppData {
   settings: Settings;
   chapters: Array<Doc<Chapter>>;
   tasks: Array<Doc<Task>>;
+  materials: Array<Doc<Material>>;
   activity: ActivityItem[];
   sync: SyncState;
   suggestion: Suggestion | null;
@@ -36,12 +38,17 @@ const taskDefaults = (): Task => ({
   schemaVersion: SCHEMA_VERSION, title: "", priority: 0, estimateMin: null, due: null, status: "todo", chapterId: null, notes: "", order: 0, createdAt: nowIso(), doneAt: null,
 });
 
+const materialDefaults = (): Material => ({
+  schemaVersion: SCHEMA_VERSION, title: "", kind: "other", role: "tabella", chapterId: null, source: { fileName: "" }, note: "",
+  modifiedTime: null, inThesisAt: null, preview: null, checkedAt: null, error: null, createdAt: nowIso(),
+});
+
 class App {
   store!: Store;
   p!: Paths;
   uid = "";
   data: AppData = {
-    loading: true, error: null, persistent: false, project: null, settings: defaultSettings(), chapters: [], tasks: [], activity: [], sync: emptySync(), suggestion: null, history: {},
+    loading: true, error: null, persistent: false, project: null, settings: defaultSettings(), chapters: [], tasks: [], materials: [], activity: [], sync: emptySync(), suggestion: null, history: {},
   };
   private listeners = new Set<() => void>();
   private unsubs: Array<() => void> = [];
@@ -86,13 +93,17 @@ class App {
       [p.history(year), (d) => { if (d) this.data.history[year] = d as unknown as HistoryYear; else delete this.data.history[year]; }],
       [p.history(year - 1), (d) => { if (d) this.data.history[year - 1] = d as unknown as HistoryYear; else delete this.data.history[year - 1]; }],
     ];
-    this.pending = docs.length + 2;
+    this.pending = docs.length + 3;
     for (const [path, apply] of docs) {
       this.unsubs.push(s.watchDoc(path, (d, fc) => { apply(d); done(path, fc); this.emit(); }, onErr, onStale));
     }
     this.unsubs.push(s.watch(p.chapters, (list, fc) => {
       this.data.chapters = list.map((d) => ({ id: d.id, data: migrate("chapter", d.data, chapterDefaults()) })).sort((a, b) => Number(a.data.missing) - Number(b.data.missing) || a.data.order - b.data.order);
       done("chapters", fc); this.emit();
+    }, onErr, onStale));
+    this.unsubs.push(s.watch(p.materials, (list, fc) => {
+      this.data.materials = list.map((d) => ({ id: d.id, data: migrate("material", d.data, materialDefaults()) })).sort((a, b) => a.data.createdAt.localeCompare(b.data.createdAt));
+      done("materials", fc); this.emit();
     }, onErr, onStale));
     this.unsubs.push(s.watch(p.tasks, (list, fc) => {
       this.data.tasks = list.map((d) => ({ id: d.id, data: migrate("task", d.data, taskDefaults()) })).sort((a, b) => a.data.order - b.data.order);
@@ -151,6 +162,22 @@ class App {
     this.data.tasks = this.data.tasks.filter((x) => x.id !== id);
     this.emit();
     await this.store.delete(this.p.task(id));
+  }
+
+  async saveMaterial(id: string | null, m: Material): Promise<string> {
+    const mid = id ?? this.store.newId(this.p.materials);
+    const existing = this.data.materials.find((x) => x.id === mid);
+    if (existing) existing.data = m;
+    else this.data.materials.push({ id: mid, data: m });
+    this.emit();
+    await this.store.set(this.p.material(mid), m);
+    return mid;
+  }
+
+  async deleteMaterial(id: string): Promise<void> {
+    this.data.materials = this.data.materials.filter((x) => x.id !== id);
+    this.emit();
+    await this.store.delete(this.p.material(id));
   }
 
   async pushActivity(items: ActivityItem[]): Promise<void> {

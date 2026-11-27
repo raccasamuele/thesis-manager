@@ -34,6 +34,7 @@ const ALLOWED = [
   /^settings$/,
   /^project\/chapters\/[A-Za-z0-9_\-.~:@+]+$/,
   /^project\/tasks\/[A-Za-z0-9_\-.~:@+]+$/,
+  /^project\/materials\/[A-Za-z0-9_\-.~:@+]+$/,
   /^project\/snapshots\/[A-Za-z0-9_\-.~:@+]+$/,
   /^project\/history\/\d{4}$/,
   /^project\/meta\/(activity|sync|suggestion)$/,
@@ -62,8 +63,9 @@ export function parseBackup(text: string, currentSchema: number): Backup {
 }
 
 /** Riepilogo leggibile prima di confermare il ripristino. */
-export function backupSummary(b: Backup): { chapters: number; tasks: number; hasProject: boolean; exportedAt: string } {
+export function backupSummary(b: Backup): { chapters: number; tasks: number; materials: number; hasProject: boolean; exportedAt: string } {
   return {
+    materials: b.docs.filter((d) => d.path.startsWith("project/materials/")).length,
     chapters: b.docs.filter((d) => d.path.startsWith("project/chapters/")).length,
     tasks: b.docs.filter((d) => d.path.startsWith("project/tasks/")).length,
     hasProject: b.docs.some((d) => d.path === "project"),

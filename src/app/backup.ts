@@ -8,7 +8,7 @@ import { SCHEMA_VERSION } from "../data/schema";
 import { createJsonFile } from "../sources/drive";
 import { cap } from "../runtime/caps";
 
-export const APP_VERSION = "0.1.0";
+export const APP_VERSION = "0.2.0";
 
 export async function collectBackup(): Promise<Backup> {
   const root = app.p.root + "/";
@@ -16,7 +16,7 @@ export async function collectBackup(): Promise<Backup> {
   const docs: BackupDoc[] = [];
   const one = async (path: string) => { const d = await app.store.get(path); if (d) docs.push({ path: rel(path), data: d }); };
   await Promise.all([app.p.project, app.p.settings, app.p.activity, app.p.sync, app.p.suggestion].map(one));
-  for (const col of [app.p.chapters, app.p.tasks, app.p.project + "/history", app.p.project + "/snapshots"]) {
+  for (const col of [app.p.chapters, app.p.tasks, app.p.materials, app.p.project + "/history", app.p.project + "/snapshots"]) {
     for (const d of await app.store.list(col)) docs.push({ path: rel(`${col}/${d.id}`), data: d.data });
   }
   return makeBackup(docs, { schemaVersion: SCHEMA_VERSION, appVersion: APP_VERSION, now: new Date() });
@@ -59,7 +59,7 @@ export function readBackupFile(text: string): Backup {
 export async function restoreBackup(b: Backup): Promise<void> {
   const root = app.p.root + "/";
   const keep = new Set(b.docs.map((d) => d.path));
-  for (const col of [app.p.chapters, app.p.tasks]) {
+  for (const col of [app.p.chapters, app.p.tasks, app.p.materials]) {
     for (const d of await app.store.list(col)) {
       const rel = `${col}/${d.id}`.slice(root.length);
       if (!keep.has(rel)) await app.store.delete(`${col}/${d.id}`);

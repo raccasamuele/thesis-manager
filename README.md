@@ -12,6 +12,9 @@ come app desktop. Non scrive la tesi e non la modifica mai: legge, misura, propo
   attività aperte, ultime modifiche rilevate; priorità del giorno suggerite da Claude con motivazione.
 - **Tesi**: capitoli ricavati dalle intestazioni, parole per capitolo e storico giornaliero,
   commenti del relatore associati alla sezione, stati e note.
+- **Grafici e tabelle**: fogli Google, Excel, CSV e immagini collegati a un capitolo, con
+  anteprima. A ogni sincronizzazione l'app controlla la data di modifica e segnala quando la
+  versione nella tesi va aggiornata. Legge i file, non li modifica mai.
 - **Piano**: attività con priorità, durata, scadenza e capitolo; vista lista e kanban.
 - **Sorgenti**: Google Doc (Drive), file `.docx` su Drive, cartella sul computer (app desktop),
   caricamento manuale di un `.docx`, `.md` o `.txt`. La sincronizzazione rilegge il documento solo

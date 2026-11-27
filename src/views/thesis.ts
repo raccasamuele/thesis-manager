@@ -17,6 +17,8 @@ import type { ChapterText } from "../core/chapterText";
 import { cap } from "../runtime/caps";
 import { joinPath } from "../sources/adapters";
 import type { Doc } from "../data/store";
+import { materialsPanel } from "./materials";
+import { staleByChapter } from "../core/materials";
 
 let selected: string | null = null;
 export const selectChapter = (id: string | null) => { selected = id; };
@@ -46,12 +48,13 @@ export function renderThesis(root: HTMLElement, on: { onSync: () => void; onSetu
   const detail = h("div", { class: "ch-detail" });
   const paintList = () => {
     clear(listEl);
+    const stale = staleByChapter(app.data.materials.map((m) => m.data));
     const row = (c: Doc<Chapter>, n: string) => h("button", {
       type: "button", class: "ch-item", "aria-current": c.id === selected ? "true" : undefined,
       onclick: () => { selected = c.id; paintList(); paintDetail(); if (matchMedia("(max-width: 920px)").matches) detail.scrollIntoView({ behavior: "smooth", block: "start" }); },
     },
       h("span", { class: "n num", text: n }),
-      h("span", { class: "ch-item-main" }, h("span", { class: "ch-item-title", text: c.data.title }), h("span", { class: "ch-item-sub" }, statusTag(c.data.status, CHAPTER_STATUS[c.data.status].label), h("span", { class: "num", text: `${fmtInt(c.data.words)} parole` }))),
+      h("span", { class: "ch-item-main" }, h("span", { class: "ch-item-title", text: c.data.title }), h("span", { class: "ch-item-sub" }, statusTag(c.data.status, CHAPTER_STATUS[c.data.status].label), h("span", { class: "num", text: `${fmtInt(c.data.words)} parole` }), stale.get(c.id)?.stale ? h("span", { class: "mat-state mat-stale" }, h("i", { "aria-hidden": "true" }), `${stale.get(c.id)!.stale} da aggiornare`) : null)),
       h("span", { class: "ch-item-pct num", text: `${Math.round(chapterProgress(inputOf(c.data)) * 100)}%` }),
     );
     live.forEach((c, i) => listEl.append(row(c, String(i + 1))));
@@ -206,7 +209,7 @@ function chapterDetail(c: Doc<Chapter>, n: number, repaint: () => void): HTMLEle
 
   const notes = panel({ title: "Note", icon: "note", body: textarea(d.notes, { rows: 5, placeholder: "Appunti tuoi su questo capitolo. Si salvano quando esci dal campo.", onChange: (v) => save({ notes: v.slice(0, 20000) }, "Note salvate") }) });
 
-  return h("div", { class: "stack" }, head, textPanel(c), comments, objectives, how, sections, history, notes);
+  return h("div", { class: "stack" }, head, textPanel(c), comments, materialsPanel(c.id), objectives, how, sections, history, notes);
 }
 
 /** Link al documento originale: si apre nella sua app (Google Docs, Word), mai modificato da qui. */

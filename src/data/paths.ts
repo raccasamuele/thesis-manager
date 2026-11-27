@@ -12,6 +12,8 @@ export function paths(uid: string) {
     chapters: `${project}/chapters`,
     chapter: (id: string) => `${project}/chapters/${id}`,
     chapterText: (id: string) => `${project}/chapterText/${id}`,
+    materials: `${project}/materials`,
+    material: (id: string) => `${project}/materials/${id}`,
     tasks: `${project}/tasks`,
     task: (id: string) => `${project}/tasks/${id}`,
     snapshot: (fileKey: string) => `${project}/snapshots/${safeId(fileKey)}`,
