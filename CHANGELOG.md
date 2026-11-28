@@ -2,6 +2,22 @@
 
 Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
 
+## [1.0.0] — 2026-11-28 · F6 «Rilascio»
+
+Prima versione pubblica. Raccoglie F1–F5: tesi, fonti con citazioni verificate, revisione e
+assistente, relatore, dati tecnici e discussione.
+
+### Aggiunto
+- Pagina di presentazione e istruzioni su [raccasamuele.it/tesi](https://raccasamuele.it/tesi/),
+  con il link in Impostazioni → Diagnostica insieme a come aggiornare senza perdere i dati.
+- Release su GitHub: al tag `vX.Y.Z` un workflow esegue test e build, controlla che la versione
+  del manifest coincida col tag e allega `thesis-manager.html` alla release. CI su ogni PR.
+- Procedura della prova di portabilità in `docs/PROVA-PORTABILITA.md`.
+
+### Modificato
+- README riscritto per chi installa: requisiti, quattro passi, tabella dei permessi,
+  aggiornamento, privacy e sezione in inglese.
+
 ## [0.7.0] — 2026-11-27 · F5 «Dati e discussione»
 
 ### Aggiunto

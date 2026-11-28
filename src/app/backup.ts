@@ -8,7 +8,7 @@ import { SCHEMA_VERSION } from "../data/schema";
 import { createJsonFile } from "../sources/drive";
 import { cap } from "../runtime/caps";
 
-export const APP_VERSION = "0.7.0";
+export const APP_VERSION = "1.0.0";
 
 export async function collectBackup(): Promise<Backup> {
   const root = app.p.root + "/";
