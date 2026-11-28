@@ -1,0 +1,31 @@
+/* ---------- Discussione (F5) ---------- */
+.df-minrow { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin: 0 0 var(--s-3); }
+.df-min { width: 72px; height: 30px; }
+.df-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.df-bars li { display: flex; align-items: baseline; gap: var(--s-3); padding: var(--s-2) 0; border-top: 1px solid var(--border); font-size: var(--text-sm); }
+.df-bars li:first-child { border-top: 0; }
+.df-bars li.cur { font-weight: var(--weight-semibold); color: var(--accent-text); }
+.df-bars li.done { color: var(--fg-3); }
+.df-over { color: var(--warn); }
+.df-clock { font-size: 64px; font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); text-align: center; line-height: 1.1; }
+.df-clock.over { color: var(--crit); }
+.df-now { text-align: center; font-size: var(--text-lg); margin: 0; }
+.df-small-clock { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+.df-list { list-style: none; margin: 0; padding: 0; }
+.df-list li { display: flex; align-items: center; gap: var(--s-2); padding: 0 var(--s-3) 0 var(--s-4); border-top: 1px solid var(--border); }
+.df-list li:first-child { border-top: 0; }
+.df-row { display: flex; align-items: center; gap: var(--s-3); flex: 1; min-width: 0; padding: var(--s-3) var(--s-2); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.df-row:hover { background: var(--surface-hover); }
+.df-row .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.df-qline { font-size: var(--text-sm); }
+.df-q { display: flex; flex-direction: column; gap: var(--s-2); }
+.df-area { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--fg-3); }
+.df-qtext { font-size: var(--text-lg); font-weight: var(--weight-semibold); margin: 0; }
+.df-partial:empty { display: none; }
+.df-stats { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); }
+.df-stats p, .df-stats ul { margin: 0; }
+.df-stats ul { padding-left: 1.2em; }
+.df-fb { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4); font-size: var(--text-sm); }
+.df-fb ul, .df-fb p { margin: 2px 0 0; }
+.df-fb ul { padding-left: 1.2em; }
+@media (max-width: 480px) { .df-row > .btn { display: none; } .df-clock { font-size: 48px; } }

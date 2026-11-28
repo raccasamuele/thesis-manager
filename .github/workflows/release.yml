@@ -1,0 +1,35 @@
+name: Release
+
+# Al push di un tag vX.Y.Z: test, build e release con thesis-manager.html allegato.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Versione del tag e del manifest coincidono
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          grep -q "\"version\": \"$tag\"" dist/thesis-manager.html || { echo "Il manifest non dice $tag"; exit 1; }
+      - name: Note dal CHANGELOG
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          awk -v v="$tag" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          test -s notes.md || echo "Vedi CHANGELOG.md" > notes.md
+      - name: Crea la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/thesis-manager.html --title "Thesis Manager ${GITHUB_REF_NAME#v}" --notes-file notes.md

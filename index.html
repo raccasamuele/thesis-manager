@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thesis Manager</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<script type="application/json" id="thesis-manager-manifest">
+{
+  "app": "Thesis Manager",
+  "version": "1.0.0",
+  "install": "Pubblica il file allegato thesis-manager.html come nuovo artifact, usando esattamente le capability indicate nel suo manifest.",
+  "capabilities": {
+    "db": {},
+    "user": {},
+    "mcp": { "servers": [
+      { "server": "Google Drive", "tools": ["search_files", "read_file_content", "download_file_content", "get_file_metadata", "create_file"] },
+      { "server": "host:claude_browser", "tools": ["navigate", "get_page_text"] }
+    ] },
+    "sample": { "images": true },
+    "downloads": true,
+    "desktop": {},
+    "dictation": {},
+    "tts": {}
+  },
+  "dbRules": { "rules": [ { "path": "data/users/{self}", "write": "interact" }, { "path": "shared", "read": "view", "write": "owner" } ] },
+  "libraries": {
+    "jszip": "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
+    "xlsx": "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
+    "pdfjs": "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+/*
+ * Thesis Manager — token di design (unica fonte).
+ * Layout: strumento di lavoro a due colonne (barra laterale + area di lavoro), densità da gestionale,
+ * superfici piatte separate da bordi sottili; l'arancione del marchio solo dove c'è un'azione o uno stato.
+ *
+ * Regole d'uso
+ * - --brand: riempimenti grafici, indicatori, anello di focus. MAI per testo su fondo chiaro.
+ * - --accent: testo, link e fondo dei pulsanti con testo --on-accent (contrasto AA ≥ 4,5:1).
+ * - Il colore semantico (ok, attenzione, critico, info) è separato dall'accento.
+ * - I componenti leggono solo questi token: i due temi ridefiniscono i token, mai i componenti.
+ */
+:root {
+  /* — Neutri caldi (tema chiaro) — */
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --surface-sunk: #f4f3f1;
+  --surface-hover: #efeeeb;
+  --surface-active: #e9e7e3;
+  --overlay: rgb(28 25 23 / 0.32);
+  --border: #e7e5e2;
+  --border-strong: #d6d3cf;
+  --fg: #1c1917;
+  --fg-2: #57534e;
+  --fg-3: #6f6963;
+  --fg-4: #a8a29e; /* solo decorazioni e segnaposto, mai testo informativo */
+
+  /* — Marchio: arancione SaaS — */
+  --brand: #f2611d;
+  --brand-soft: #fff1e8;
+  --brand-line: #fbd0b5;
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --on-accent: #ffffff;
+  --accent-text: #c2410c;
+  --focus: #f2611d;
+
+  /* — Semantici — */
+  --ok: #14713a;
+  --ok-soft: #e8f5ec;
+  --warn: #b45309;
+  --warn-soft: #fdf3e1;
+  --crit: #b91c1c;
+  --crit-soft: #fdeaea;
+  --info: #1d4ed8;
+  --info-soft: #e9effd;
+  --idle: #69635d;
+  --idle-soft: #f0efed;
+
+  /* — Grafici — */
+  --chart-bar: #f2611d;
+  --chart-bar-muted: #f7c7ab;
+  --chart-grid: #ecebe8;
+
+  /* — Tipografia — */
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  /* Scala (rapporto ~1,15 nella fascia dei testi, salti più ampi per i titoli) */
+  --text-2xs: 0.6875rem; /* 11 */
+  --text-xs: 0.75rem;    /* 12 */
+  --text-sm: 0.8125rem;  /* 13 */
+  --text-md: 0.875rem;   /* 14: testo di base */
+  --text-lg: 1rem;       /* 16 */
+  --text-xl: 1.25rem;    /* 20 */
+  --text-2xl: 1.5rem;    /* 24 */
+  --text-3xl: 2rem;      /* 32 */
+  --text-4xl: 2.75rem;   /* 44: solo numeri chiave */
+  --leading-tight: 1.2;
+  --leading: 1.5;
+  --tracking-tight: -0.015em;
+  --tracking-display: -0.03em;
+  --tracking-caps: 0.06em;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* — Spaziature (griglia di 4 px) — */
+  --s-0: 2px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+
+  /* — Raggi: pochi e per ruolo — */
+  --r-xs: 4px;   /* chip, kbd */
+  --r-sm: 6px;   /* pulsanti, campi, voci di menu */
+  --r-md: 8px;   /* pannelli */
+  --r-lg: 12px;  /* dialoghi, palette */
+  --r-full: 999px; /* pill e indicatori */
+
+  /* — Ombre: solo per ciò che galleggia — */
+  --shadow-pop: 0 1px 2px rgb(28 25 23 / 0.06), 0 8px 24px rgb(28 25 23 / 0.12);
+  --shadow-dialog: 0 2px 6px rgb(28 25 23 / 0.08), 0 24px 64px rgb(28 25 23 / 0.2);
+
+  /* — Movimento — */
+  --dur-fast: 110ms;
+  --dur: 170ms;
+  --dur-slow: 260ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* — Struttura — */
+  --sidebar-w: 236px;
+  --topbar-h: 52px;
+  --content-max: 1160px;
+  --icon: 16px;
+  --icon-lg: 20px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131110;
+    --surface: #1a1816;
+    --surface-sunk: #0f0e0d;
+    --surface-hover: #24211f;
+    --surface-active: #2c2926;
+    --overlay: rgb(0 0 0 / 0.55);
+    --border: #2a2724;
+    --border-strong: #3a3632;
+    --fg: #eeebe7;
+    --fg-2: #b6b0a9;
+    --fg-3: #918a83;
+    --fg-4: #635d57;
+    --brand: #ff7a3d;
+    --brand-soft: #2e1a10;
+    --brand-line: #5a2f18;
+    --accent: #ff8a4c;
+    --accent-hover: #ffa577;
+    --on-accent: #1f0c03;
+    --accent-text: #ff9a63;
+    --focus: #ff8a4c;
+    --ok: #4ade80;
+    --ok-soft: #14271b;
+    --warn: #fbbf24;
+    --warn-soft: #2d230f;
+    --crit: #f87171;
+    --crit-soft: #331717;
+    --info: #7aa2ff;
+    --info-soft: #172038;
+    --idle: #a29b94;
+    --idle-soft: #24211f;
+    --chart-bar: #ff7a3d;
+    --chart-bar-muted: #5a3420;
+    --chart-grid: #26231f;
+    --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
+    --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.4), 0 24px 64px rgb(0 0 0 / 0.6);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #131110;
+  --surface: #1a1816;
+  --surface-sunk: #0f0e0d;
+  --surface-hover: #24211f;
+  --surface-active: #2c2926;
+  --overlay: rgb(0 0 0 / 0.55);
+  --border: #2a2724;
+  --border-strong: #3a3632;
+  --fg: #eeebe7;
+  --fg-2: #b6b0a9;
+  --fg-3: #918a83;
+  --fg-4: #635d57;
+  --brand: #ff7a3d;
+  --brand-soft: #2e1a10;
+  --brand-line: #5a2f18;
+  --accent: #ff8a4c;
+  --accent-hover: #ffa577;
+  --on-accent: #1f0c03;
+  --accent-text: #ff9a63;
+  --focus: #ff8a4c;
+  --ok: #4ade80;
+  --ok-soft: #14271b;
+  --warn: #fbbf24;
+  --warn-soft: #2d230f;
+  --crit: #f87171;
+  --crit-soft: #331717;
+  --info: #7aa2ff;
+  --info-soft: #172038;
+  --idle: #a29b94;
+  --idle-soft: #24211f;
+  --chart-bar: #ff7a3d;
+  --chart-bar-muted: #5a3420;
+  --chart-grid: #26231f;
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
+  --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.4), 0 24px 64px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}
