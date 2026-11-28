@@ -119,7 +119,7 @@ export interface HistoryYear {
 }
 
 export interface ActivityItem {
-  kind: "edit" | "comment" | "sync" | "backup" | "error" | "material" | "source";
+  kind: "edit" | "comment" | "sync" | "backup" | "error" | "material" | "source" | "review";
   title: string;
   detail: string;
   delta?: number;

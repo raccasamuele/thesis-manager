@@ -12,7 +12,7 @@
 <script type="application/json" id="thesis-manager-manifest">
 {
   "app": "Thesis Manager",
-  "version": "0.3.1",
+  "version": "1.0.0",
   "install": "Pubblica il file allegato thesis-manager.html come nuovo artifact, usando esattamente le capability indicate nel suo manifest.",
   "capabilities": {
     "db": {},
@@ -23,9 +23,11 @@
     ] },
     "sample": { "images": true },
     "downloads": true,
-    "desktop": {}
+    "desktop": {},
+    "dictation": {},
+    "tts": {}
   },
-  "dbRules": { "rules": [ { "path": "data/users/{self}", "write": "interact" } ] },
+  "dbRules": { "rules": [ { "path": "data/users/{self}", "write": "interact" }, { "path": "shared", "read": "view", "write": "owner" } ] },
   "libraries": {
     "jszip": "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
     "xlsx": "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",

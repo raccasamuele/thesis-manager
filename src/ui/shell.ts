@@ -5,11 +5,15 @@ import { keyLabel } from "./commands";
 import { openPalette } from "./palette";
 import appIconSvg from "../icons/app-icon.svg?raw";
 
-export type Route = "home" | "tesi" | "fonti" | "piano" | "avvio" | "impostazioni";
+export type Route = "home" | "tesi" | "fonti" | "revisione" | "relatore" | "dati" | "discussione" | "piano" | "avvio" | "impostazioni";
 export const ROUTES: Array<{ id: Route; label: string; icon: string; keys: [string, string] }> = [
   { id: "home", label: "Home", icon: "home", keys: ["G", "H"] },
   { id: "tesi", label: "Tesi", icon: "thesis", keys: ["G", "T"] },
   { id: "fonti", label: "Fonti", icon: "sources", keys: ["G", "F"] },
+  { id: "revisione", label: "Revisione", icon: "review", keys: ["G", "R"] },
+  { id: "relatore", label: "Relatore", icon: "supervisor", keys: ["G", "L"] },
+  { id: "dati", label: "Dati tecnici", icon: "table", keys: ["G", "D"] },
+  { id: "discussione", label: "Discussione", icon: "target", keys: ["G", "C"] },
   { id: "piano", label: "Piano", icon: "plan", keys: ["G", "P"] },
 ];
 

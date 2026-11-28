@@ -18,11 +18,15 @@ import { cap } from "../runtime/caps";
 import { joinPath } from "../sources/adapters";
 import type { Doc } from "../data/store";
 import { materialsPanel } from "./materials";
+import { chapterReviewPanel, filterChapter, markPassages } from "./review";
+import { chapterTechPanel } from "./glossary";
+import { claimsPanel } from "./assistant";
 import { chapterSourcesPanel } from "./sources";
 import { staleByChapter } from "../core/materials";
 
 let selected: string | null = null;
 export const selectChapter = (id: string | null) => { selected = id; };
+export const selectedChapter = () => selected ?? app.data.chapters.find((c) => !c.data.missing)?.id ?? null;
 
 export function inputOf(c: Chapter) {
   return { status: c.status, words: c.words, targetWords: c.targetWords, objectives: c.objectives, supervisorReviewed: c.supervisorReviewed || c.status === "done", openComments: c.comments.filter((x) => !x.resolved).length };
@@ -210,7 +214,7 @@ function chapterDetail(c: Doc<Chapter>, n: number, repaint: () => void): HTMLEle
 
   const notes = panel({ title: "Note", icon: "note", body: textarea(d.notes, { rows: 5, placeholder: "Appunti tuoi su questo capitolo. Si salvano quando esci dal campo.", onChange: (v) => save({ notes: v.slice(0, 20000) }, "Note salvate") }) });
 
-  return h("div", { class: "stack" }, head, textPanel(c), comments, materialsPanel(c.id), chapterSourcesPanel(c.id, () => { location.hash = "#fonti"; }), objectives, how, sections, history, notes);
+  return h("div", { class: "stack" }, head, textPanel(c), comments, chapterReviewPanel(c.id, { onOpenAll: () => { filterChapter(c.id); location.hash = "#revisione"; } }), claimsPanel(c.id), chapterTechPanel(c.id, { onOpenAll: () => { location.hash = "#dati"; } }), materialsPanel(c.id), chapterSourcesPanel(c.id, () => { location.hash = "#fonti"; }), objectives, how, sections, history, notes);
 }
 
 /** Link al documento originale: si apre nella sua app (Google Docs, Word), mai modificato da qui. */
@@ -250,7 +254,7 @@ function textPanel(c: Doc<Chapter>): HTMLElement {
     for (const b of t.blocks) {
       if (b.k === "h") { art.append(h(b.l && b.l >= 3 ? "h4" : "h3", { text: b.t })); continue; }
       const cms = (b.c ?? []).map((i) => d.comments[i]).filter(Boolean);
-      const para = h("p", { class: cms.length ? "has-comment" : undefined, text: b.t });
+      const para = h("p", { class: cms.length ? "has-comment" : undefined }, markPassages(c.id, b.t));
       if (!cms.length) { art.append(para); continue; }
       art.append(h("div", { class: "reader-anchor" }, para, h("aside", { class: "reader-notes", "aria-label": "Commenti del relatore" }, cms.map((cm) => h("div", { class: "reader-note" }, h("b", { text: cm.author }), h("span", { text: cm.text }))))));
     }

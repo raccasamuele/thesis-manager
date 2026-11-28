@@ -2,6 +2,11 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/app.css";
+import "./styles/review.css";
+import "./styles/assistant.css";
+import "./styles/supervisor.css";
+import "./styles/glossary.css";
+import "./styles/defense.css";
 import { h, clear } from "./ui/dom";
 import { createShell, ROUTES, type Route } from "./ui/shell";
 import { register, unregisterGroup } from "./ui/commands";
@@ -19,6 +24,17 @@ import { renderPlan, openTask } from "./views/plan";
 import { renderSettings } from "./views/settings";
 import { renderSources, openAddDialog, openExport, selectSource } from "./views/sources";
 import { renderStart } from "./views/start";
+import { renderReview, openReviewDialog, filterChapter } from "./views/review";
+import { initReview, counts as reviewCounts, review } from "./app/review";
+import { toggleAssistant, openAssistant, setAssistantContext } from "./views/assistant";
+import { aiLogText } from "./app/assistant";
+import { renderSupervisor, renderSharedView, openMeetingDialog, whenLabel } from "./views/supervisor";
+import { renderGlossary, openEntryDialog, openFormulaDialog, setGlossarySample } from "./views/glossary";
+import { initGlossary, gl } from "./app/glossary";
+import { renderDefense, setDefenseSample } from "./views/defense";
+import { initDefense, def } from "./app/defense";
+import { initSupervisor, nextMeeting, pendingActions, readShared, sup } from "./app/supervisor";
+import { selectedChapter } from "./views/thesis";
 import { logAi } from "./app/aiLog";
 import { demoToday, demoSuggestion } from "./views/demo";
 import { app } from "./app/state";
@@ -28,6 +44,7 @@ import { cap } from "./runtime/caps";
 import { SUGGEST_INSTRUCTIONS, parseSuggestion, summaryKey } from "./core/summary";
 import { fmtWeekday, fmtDayLong, ago } from "./core/format";
 import { SCHEMA_VERSION, type Project } from "./data/schema";
+import type { SharedStatus } from "./core/supervisor";
 import { ACCEPT } from "./sources/adapters";
 import appIconSvg from "./icons/app-icon.svg?raw";
 
@@ -40,6 +57,8 @@ let route: Route = "home";
 /** Procedura guidata aperta (primo avvio o modifica da Impostazioni). */
 let wizard: null | { only?: Array<"thesis" | "source" | "folder"> } = null;
 let canSuggest = false;
+/** Vista del relatore: chi non è il proprietario e trova uno stato condiviso vede solo quello. */
+let sharedView: SharedStatus | null = null;
 
 function go(r: Route) {
   route = r;
@@ -66,6 +85,14 @@ function render(navigated = false) {
   const d = app.data;
   shell.setProjectName(d.project?.title ? short(d.project.title, 34) : "Thesis Manager");
   paintSync();
+  if (sharedView) {
+    shell.setHeader("Stato della tesi", "Sola lettura");
+    shell.setProjectName(sharedView.title ? short(sharedView.title, 34) : "Thesis Manager");
+    const host = h("div", { class: "page page-narrow" });
+    c.append(host);
+    renderSharedView(host, sharedView, { onUseApp: () => { sharedView = null; shell.root.classList.remove("shared-mode"); render(true); } });
+    return;
+  }
 
   if (d.loading) {
     shell.setHeader(ROUTES.find((x) => x.id === route)?.label ?? "Impostazioni");
@@ -112,6 +139,29 @@ function render(navigated = false) {
     const host = h("div", { class: "page" });
     c.append(host);
     renderSources(host, { repaint: () => render() });
+  } else if (route === "revisione") {
+    const n = reviewCounts();
+    shell.setHeader("Revisione", n.open ? `${n.open} segnalazioni da valutare` : undefined);
+    const host = h("div", { class: "page page-narrow" });
+    c.append(host);
+    renderReview(host, { onGoThesis: () => go("tesi") });
+  } else if (route === "relatore") {
+    const nm = nextMeeting();
+    shell.setHeader("Relatore", nm ? `Prossimo incontro ${whenLabel(nm.data.when, false)}` : undefined, [button({ label: "Nuovo incontro", icon: "plus", size: "sm", kind: "primary", wideLabel: true, onClick: () => openMeetingDialog(null) })]);
+    const host = h("div", { class: "page page-narrow" });
+    c.append(host);
+    renderSupervisor(host);
+  } else if (route === "dati") {
+    shell.setHeader("Dati tecnici", gl.entries.length ? `${gl.entries.length} voci nel glossario` : "Glossario, formule e unità");
+    const host = h("div", { class: "page page-narrow" });
+    c.append(host);
+    renderGlossary(host, { onGoThesis: () => go("tesi") });
+  } else if (route === "discussione") {
+    const n = def.questions.length;
+    shell.setHeader("Discussione", n ? `${def.questions.filter((q) => q.data.ready).length} domande pronte su ${n}` : "Presentazione e domande della commissione");
+    const host = h("div", { class: "page page-narrow" });
+    c.append(host);
+    renderDefense(host);
   } else if (route === "avvio") {
     shell.setHeader("Sto iniziando la tesi", "Indice, fonti e piano come proposte");
     const host = h("div", { class: "page page-narrow" });
@@ -171,9 +221,25 @@ function renderHome(c: HTMLElement) {
     body.append(h("div", { class: "notice", dataset: { kind: "warn" } }, icon("chart"), h("span", { text }),
       button({ label: "Vedi", size: "sm", onClick: () => { if (first.chapterId) selectChapter(first.chapterId); go("tesi"); } })));
   }
+  const rc = reviewCounts();
+  if (rc.openHigh) {
+    body.append(h("div", { class: "notice", dataset: { kind: "crit" } }, icon("review"),
+      h("span", { text: rc.openHigh === 1 ? "Una segnalazione grave della revisione è ancora da valutare." : `${rc.openHigh} segnalazioni gravi della revisione sono ancora da valutare.` }),
+      button({ label: "Vedi", size: "sm", onClick: () => { filterChapter(null); go("revisione"); } })));
+  }
+  const nm = nextMeeting();
+  if (nm && nm.data.when.slice(0, 10) <= new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)) {
+    const pend = pendingActions().length;
+    body.append(h("div", { class: "notice", dataset: { kind: "info" } }, icon("supervisor"),
+      h("span", { text: `Incontro con il relatore ${whenLabel(nm.data.when, false)}${pend ? ` · ${pend} azioni concordate ancora aperte` : ""}.${nm.data.briefing ? "" : " Prepara il briefing."}` }),
+      button({ label: "Apri", size: "sm", onClick: () => go("relatore") })));
+  }
   const todayHost = h("div", { class: "stack" });
   body.append(todayHost);
-  renderToday(todayHost, buildToday(d, now, canSuggest), {
+  const model = buildToday(d, now, canSuggest);
+  for (const m of sup.meetings) if (m.data.when.slice(0, 10) >= model.today) model.deadlines.push({ date: m.data.when.slice(0, 10), label: m.data.title ? `Relatore · ${m.data.title}` : "Incontro con il relatore", kind: "relatore" });
+  model.deadlines.sort((x, y) => x.date.localeCompare(y.date));
+  renderToday(todayHost, model, {
     onSuggest: suggest,
     onToggleTask: (id, done) => {
       const t = d.tasks.find((x) => x.id === id);
@@ -255,6 +321,15 @@ register(
   { id: "material", label: "Collega un grafico o una tabella", group: "Azioni", icon: "chart", keywords: "foglio excel csv immagine figura", run: () => openMaterialDialog(null) },
   { id: "source.add", label: "Aggiungi una fonte", group: "Azioni", icon: "sources", keywords: "pdf doi articolo openalex crossref bibliografia", enabled: () => !!app.data.project?.setupDone, run: () => { go("fonti"); openAddDialog(); } },
   { id: "source.export", label: "Esporta la bibliografia (BibTeX, RIS)", group: "Azioni", icon: "download", keywords: "bib ris zotero", enabled: () => app.data.sources.length > 0, run: () => openExport(app.data.sources.map((s) => s.data)) },
+  { id: "review.start", label: "Avvia una revisione", group: "Azioni", icon: "review", keywords: "rivedi controlla errori linguistica tecnica coerenza citazioni linee guida", enabled: () => review.canSample && !review.run.running && app.data.chapters.length > 0, run: () => openReviewDialog(null) },
+  { id: "assistant", label: "Apri o chiudi l'assistente", group: "Azioni", icon: "chat", keys: ["Mod", "I"], keywords: "claude chiedi domanda aiuto", enabled: () => !!app.data.project?.setupDone, run: toggleAssistant },
+  { id: "assistant.outline", label: "Proponi una scaletta per un capitolo", group: "Azioni", icon: "list", keywords: "assistente struttura indice sezioni", enabled: () => review.canSample, run: () => openAssistant("scaletta") },
+  { id: "assistant.improve", label: "Migliora il mio testo", group: "Azioni", icon: "edit", keywords: "assistente riscrivi correggi stile", enabled: () => review.canSample, run: () => openAssistant("migliora") },
+  { id: "assistant.draft", label: "Scrivi una bozza con segnaposto", group: "Azioni", icon: "file-text", keywords: "assistente bozza traccia dato mancante fonte", enabled: () => review.canSample, run: () => openAssistant("bozza") },
+  { id: "ailog.copy", label: "Copia il registro d'uso dell'IA", group: "Azioni", icon: "copy", keywords: "trasparenza ateneo relatore ia intelligenza artificiale", run: async () => { try { await navigator.clipboard.writeText(await aiLogText()); toast("Registro d'uso dell'IA copiato (Markdown)", "ok"); } catch { toast("Copia non riuscita", "warn"); } } },
+  { id: "meeting.new", label: "Nuovo incontro con il relatore", group: "Azioni", icon: "supervisor", keywords: "relatore appunti decisioni briefing ricevimento", enabled: () => !!app.data.project?.setupDone, run: () => openMeetingDialog(null) },
+  { id: "glossary.add", label: "Aggiungi un simbolo al glossario", group: "Azioni", icon: "table", keywords: "glossario sigla unità grandezza", enabled: () => !!app.data.project?.setupDone, run: () => openEntryDialog(null) },
+  { id: "formula.add", label: "Controlla una formula", group: "Azioni", icon: "compare", keywords: "dimensioni unità equazione dimensionale", enabled: () => !!app.data.project?.setupDone, run: () => openFormulaDialog(null) },
   { id: "start", label: "Sto iniziando la tesi: indice, fonti e piano", group: "Azioni", icon: "flag", keywords: "avvio inizio indice proposta piano", enabled: () => !!app.data.project?.setupDone, run: () => go("avvio") },
   { id: "theme", label: "Cambia tema chiaro/scuro", group: "Aspetto", icon: "moon", keys: ["Mod", "J"], keywords: "scuro chiaro dark light", run: toggleTheme },
 );
@@ -275,13 +350,13 @@ function registerDynamic() {
 
 window.addEventListener("hashchange", () => {
   const r = location.hash.slice(1) as Route;
-  if (r !== route && (["home", "tesi", "fonti", "piano", "avvio", "impostazioni"] as Route[]).includes(r)) go(r);
+  if (r !== route && (["home", "tesi", "fonti", "revisione", "relatore", "dati", "discussione", "piano", "avvio", "impostazioni"] as Route[]).includes(r)) go(r);
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") shell.root.classList.remove("nav-open"); });
 
 /* ---------- avvio ---------- */
 const initial = location.hash.slice(1) as Route;
-route = (["home", "tesi", "fonti", "piano", "avvio", "impostazioni"] as Route[]).includes(initial) ? initial : "home";
+route = (["home", "tesi", "fonti", "revisione", "relatore", "dati", "discussione", "piano", "avvio", "impostazioni"] as Route[]).includes(initial) ? initial : "home";
 
 if (!(window as { claude?: unknown }).claude && location.protocol === "file:" ) {
   // anteprima locale dell'interfaccia (sviluppo): dati di esempio, mai salvati
@@ -292,8 +367,25 @@ if (!(window as { claude?: unknown }).claude && location.protocol === "file:" ) 
 } else {
   render(true);
   void app.init().then(async () => {
+    initReview();
+    initSupervisor();
+    initGlossary();
+    initDefense();
+    const viewer = await cap("user");
+    if (app.data.persistent && !(await viewer?.isOwner().catch(() => false))) {
+      sharedView = await readShared();
+      if (sharedView) shell.root.classList.add("shared-mode");
+    }
+    setAssistantContext(() => {
+      const label = ROUTES.find((x) => x.id === route)?.label ?? (route === "avvio" ? "Sto iniziando la tesi" : "Impostazioni");
+      const chId = route === "tesi" ? selectedChapter() : null;
+      const ch = chId ? app.data.chapters.find((c) => c.id === chId) : null;
+      return { screen: ch ? `${label} › ${ch.data.title}` : label, chapterId: ch ? ch.id : null };
+    });
     app.on(() => { registerDynamic(); render(); });
     canSuggest = !!(await cap("sample"));
+    setGlossarySample(canSuggest);
+    setDefenseSample(canSuggest);
     render(true);
     void setDockIcon();
     // sincronizzazione leggera all'apertura: controlla solo la data di modifica

@@ -39,7 +39,11 @@ const ALLOWED = [
   /^project\/aiLog\/\d{4}-\d{2}$/,
   /^project\/snapshots\/[A-Za-z0-9_\-.~:@+]+$/,
   /^project\/history\/\d{4}$/,
-  /^project\/meta\/(activity|sync|suggestion|start)$/,
+  /^project\/findings\/[A-Za-z0-9_\-.~:@+]+$/,
+  /^project\/reviews\/[A-Za-z0-9_\-.~:@+]+$/,
+  /^project\/claims\/[A-Za-z0-9_\-.~:@+]+$/,
+  /^project\/(meetings|glossary|formulas|defenseQ)\/[A-Za-z0-9_\-.~:@+]+$/,
+  /^project\/meta\/(activity|sync|suggestion|start|review|share|defense)$/,
 ];
 
 export class BackupError extends Error {}

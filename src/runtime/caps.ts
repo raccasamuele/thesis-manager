@@ -2,7 +2,11 @@
  * Accesso alle capability del runtime. Ogni capability può mancare (PLAN §2.7): `use()` restituisce
  * null e la sezione che ne dipende lo dice, il resto continua. Lo stato serve alla Diagnostica.
  */
-export type CapName = "db" | "user" | "mcp" | "sample" | "desktop" | "downloads";
+export type CapName = "db" | "user" | "mcp" | "sample" | "desktop" | "downloads" | "dictation" | "tts";
+
+/** Dettatura e voce (solo ciò che usa la preparazione della discussione). */
+export interface Dictation { start(): Promise<void>; stop(): Promise<void>; onPartial(fn: (e: { text: string }) => void): unknown; onFinal(fn: (e: { text: string }) => void): unknown; onState(fn: (e: { state: string; reason?: string }) => void): unknown }
+export interface Tts { speak(text: string, opts?: { voice?: string; rate?: number }): Promise<void>; stop(): void }
 export type CapState = "pending" | "ready" | "missing";
 
 type Map_ = {
@@ -12,6 +16,8 @@ type Map_ = {
   sample: ClaudeCapabilityMap["sample"];
   desktop: ClaudeCapabilityMap["desktop"];
   downloads: ClaudeCapabilityMap["downloads"];
+  dictation: Dictation;
+  tts: Tts;
 };
 
 const cache = new Map<CapName, Promise<unknown>>();
@@ -52,15 +58,17 @@ export function onCapsChange(l: () => void): () => void {
   return () => listeners.delete(l);
 }
 
-export const ALL_CAPS: CapName[] = ["db", "user", "mcp", "sample", "desktop", "downloads"];
+export const ALL_CAPS: CapName[] = ["db", "user", "mcp", "sample", "desktop", "downloads", "dictation", "tts"];
 
 export const CAP_INFO: Record<CapName, { label: string; icon: string; needed: string }> = {
   db: { label: "Database dell'app", icon: "database", needed: "Senza database i dati restano solo finché la finestra è aperta." },
   user: { label: "Identità", icon: "user", needed: "Serve per l'area privata dei tuoi dati (data/users/<id>)." },
   mcp: { label: "Connettori", icon: "plug", needed: "Google Drive (lettura della tesi, backup) e il browser integrato." },
-  sample: { label: "Claude", icon: "chat", needed: "Priorità del giorno, schede delle fonti, domande alla biblioteca, proposta di indice." },
+  sample: { label: "Claude", icon: "chat", needed: "Priorità del giorno, schede delle fonti, domande alla biblioteca, proposta di indice, revisione, assistente e scrittura assistita." },
   desktop: { label: "App desktop", icon: "monitor", needed: "Cartella sul computer e installazione come app: solo nell'app desktop di Claude." },
   downloads: { label: "Download", icon: "download", needed: "Per salvare il backup sul computer." },
+  dictation: { label: "Dettatura", icon: "chat", needed: "Per rispondere a voce alle domande di prova della discussione (Chrome, Edge o app desktop)." },
+  tts: { label: "Voce", icon: "chat", needed: "Per sentire le domande della commissione lette ad alta voce." },
 };
 
 /** Messaggi d'errore leggibili per le chiamate ai connettori (dallo spike). */

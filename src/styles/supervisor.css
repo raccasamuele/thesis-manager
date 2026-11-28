@@ -1,0 +1,56 @@
+/* ---------- Relatore (F4) ---------- */
+.sv-next { display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--s-3); }
+.sv-when { font-size: var(--text-lg); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); margin: 0; }
+.sv-topics, .sv-facts, .sv-points { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.sv-topics { margin-bottom: var(--s-3); }
+.sv-topics ul, .sv-facts ul, .sv-points ol, .sv-plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); }
+.sv-brief { display: flex; flex-direction: column; gap: var(--s-3); border-top: 1px solid var(--border); padding-top: var(--s-3); }
+.sv-points { padding: var(--s-3) var(--s-4); }
+.sv-actions, .sv-list { list-style: none; margin: 0; padding: 0; }
+.sv-action { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-4); border-top: 1px solid var(--border); font-size: var(--text-sm); min-width: 0; }
+.sv-action:first-child { border-top: 0; }
+.sv-action .grow { min-width: 0; overflow-wrap: anywhere; }
+.sv-row {
+  display: flex; align-items: center; gap: var(--s-3); width: 100%; padding: var(--s-3) var(--s-4);
+  border: 0; border-top: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.sv-list li:first-child .sv-row { border-top: 0; }
+.sv-row:hover { background: var(--surface-hover); }
+.sv-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.sv-row .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sv-row-t { font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.sv-row > .icon { color: var(--fg-3); }
+.sv-share-grid, .sv-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3) var(--s-4); margin: var(--s-3) 0; align-items: start; }
+.sv-form-grid { grid-template-columns: 150px 120px 150px 1fr; margin-top: 0; }
+.field-label-row { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--fg-2); }
+.sv-edit-actions { display: flex; flex-direction: column; gap: var(--s-2); }
+.sv-edit-action { display: grid; grid-template-columns: auto minmax(0, 1fr) 170px 140px auto auto; gap: var(--s-2); align-items: center; }
+.sv-edit-action .input, .sv-edit-action .select { height: 30px; font-size: var(--text-sm); }
+.sv-plan { white-space: nowrap; font-size: var(--text-xs); margin: 0; }
+.sv-extracted:empty { display: none; }
+.sv-ex { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-2) var(--s-3); font-size: var(--text-sm); margin-top: var(--s-2); }
+
+/* vista del relatore */
+.app.shared-mode { grid-template-columns: minmax(0, 1fr); }
+.shared-mode .sidebar, .shared-mode .menu-btn { display: none !important; }
+.sv-shared-title { font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); margin: 0 0 var(--s-1); }
+.sv-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); margin-top: var(--s-4); }
+.sv-kpis > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sv-kpi { font-size: var(--text-xl); font-weight: var(--weight-semibold); }
+.sv-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.sv-table th, .sv-table td { text-align: left; padding: var(--s-2) var(--s-4); border-top: 1px solid var(--border); }
+.sv-table th { font-size: var(--text-xs); color: var(--fg-3); font-weight: var(--weight-medium); border-top: 0; }
+.sv-table .num { text-align: right; white-space: nowrap; }
+.sv-plain li .icon { vertical-align: -3px; color: var(--fg-3); }
+.sv-own { text-align: center; }
+.sv-own .link-btn { margin-left: 0; }
+
+@media (max-width: 760px) {
+  .sv-form-grid { grid-template-columns: 1fr 1fr; }
+  .sv-edit-action { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .sv-edit-action .select, .sv-edit-action input[type="date"] { grid-column: 2 / 3; }
+}
+@media (max-width: 480px) {
+  .sv-share-grid, .sv-form-grid, .sv-kpis { grid-template-columns: 1fr; }
+  .sv-table th, .sv-table td { padding: var(--s-2) var(--s-3); }
+}

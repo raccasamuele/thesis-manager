@@ -196,6 +196,7 @@ async function renderDiagnostics(host: HTMLElement): Promise<void> {
       rows,
       h("div", { class: "pad" },
         h("p", { class: "hint", text: `Versione ${APP_VERSION}. Le sezioni che dipendono da una funzione mancante lo dicono; il resto continua a funzionare.` }),
+        h("p", { class: "hint" }, "Nuove versioni e istruzioni per aggiornare: ", h("a", { href: "https://raccasamuele.it/tesi/", target: "_blank", rel: "noopener", text: "raccasamuele.it/tesi" }), ". Per aggiornare allega il nuovo file a Claude e chiedi di aggiornare il tuo Thesis Manager allo stesso indirizzo: i dati restano."),
         syncStatus.lastStats ? h("p", { class: "hint", text: `Ultima lettura: ${syncStatus.lastStats.chapters} capitoli, ${syncStatus.lastStats.words} parole, ${syncStatus.lastStats.comments} commenti riconosciuti.` }) : null,
         note ? h("details", { class: "diag-note" }, h("summary", { text: "Estratto dei commenti letti dal Google Doc" }), h("pre", { class: "mono", text: note })) : null,
       ),
