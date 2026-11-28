@@ -12,7 +12,6 @@ assistente, relatore, dati tecnici e discussione.
   con il link in Impostazioni → Diagnostica insieme a come aggiornare senza perdere i dati.
 - Release su GitHub: al tag `vX.Y.Z` un workflow esegue test e build, controlla che la versione
   del manifest coincida col tag e allega `thesis-manager.html` alla release. CI su ogni PR.
-- Procedura della prova di portabilità in `docs/PROVA-PORTABILITA.md`.
 
 ### Modificato
 - README riscritto per chi installa: requisiti, quattro passi, tabella dei permessi,

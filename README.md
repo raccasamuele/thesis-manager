@@ -68,8 +68,7 @@ funzioni). Google Drive è facoltativo.
 4. Apri il link, installa l'artifact come app e segui la procedura guidata.
 
 Il file contiene un blocco leggibile `<script type="application/json" id="thesis-manager-manifest">`
-con le capability e le regole del database, così Claude sa cosa dichiarare. È tenuto sotto i 460 KB
-perché Claude lo legge per intero prima di pubblicarlo.
+con le capability e le regole del database, così Claude sa cosa dichiarare.
 
 ### Permessi
 

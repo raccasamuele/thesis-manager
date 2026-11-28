@@ -8,3 +8,9 @@ coverage/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# Appunti di lavoro locali, fuori dal repository
+PLAN.md
+PROMPT-AVVIO.md
+spike/
+design/

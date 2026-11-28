@@ -1,5 +1,5 @@
 /**
- * Set di icone generato con Codex (vedi design/ICONS.md). Ogni SVG usa currentColor:
+ * Set di icone SVG su griglia 24 px, tratto 1,75. Ogni SVG usa currentColor:
  * la dimensione la decide il contenitore (.icon = 16 px, .icon-lg = 20 px).
  */
 const files = import.meta.glob("./svg/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
